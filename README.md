@@ -1,44 +1,198 @@
-> 新版从 Studio.cmd 启动，带 API 讨论用 Discuss.cmd。请先读 [新版使用说明](新版使用说明.md)。以下为原版资料，原版入口在工作台页脚。
+# MCM Studio
 
-# MCM Studio 源码交接
+美赛（MCM/ICM）多智能体建模与论文工作台。把「定题拆题 → 比较建模 → 求解验证 → 论文审稿」串成一条可协作、可回退、可追溯的工作流。
 
-## 当前公网地址（2026-12-23 部署）
+[![Tests](https://github.com/SMJ123-ART/MCM-Studio/actions/workflows/tests.yml/badge.svg)](https://github.com/SMJ123-ART/MCM-Studio/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
+![Flask](https://img.shields.io/badge/Flask-3.1-000000)
 
-- 团队版（推荐，访客可免登录体验）：https://lucas-gap-releases-commons.trycloudflare.com/mcm/
-- 同一台阿里云 ECS 的 3000 端口直连：https://yinxing-wen.duckdns.org:3000/mcm/ （海外网络可用；国内网络对 duckdns.org 的 TLS SNI 会被重置，请用上面的 Cloudflare 地址）
-- 服务端路径：`/opt/mcm-team` + `mcm-team.service`（`MCM_URL_PREFIX=/mcm`，监听 127.0.0.1:8877）；nginx 在 127.0.0.1:3001（cloudflared 隧道入口）和 0.0.0.0:3000（TLS）按 `/mcm/` 分流，其余路径仍指向 Ginkgo（迁移到 3002 HTTPS / 3003 HTTP）。示例配置见 `deploy/nginx-mcm-subpath.conf.example`。
-- Cloudflare 地址复用原来的 `ginkgo-tunnel` 快速隧道（根路径仍是 Ginkgo）；如果重启该隧道，快速隧道域名可能变化，需要重新查看 `/opt/ginkgo/public-url.txt` 并告知团队。
-- 旧的固定网址 https://mcm-studio-ginkgo.coralchick4098.chatgpt.site/ 返回 403，已不再使用；它发布的是 public/index.html。该文件可直接打开，内嵌演示数据和题库索引，使用浏览器存储，没有连接服务器。修改 web 或题库后，在项目根目录运行 python build_public.py 重建。重新部署时仅发布 public 目录。不要直接修改打包后的 HTML。
+**在线体验：** https://lucas-gap-releases-commons.trycloudflare.com/mcm/
 
-## 本机运行
+> 访客直接进入 `/mcm/try/`，从空白工作区开始；团队注册/登录在 `/mcm/login`。当前为 Cloudflare 快速隧道地址，隧道重启后域名可能变化；以 README 与部署文档为准。
 
-使用 Python 3.11 或更新版本，在解压根目录运行。
+## 功能截图
 
-~~~sh
+| 首页 · 当前重点与角色状态 | 选题雷达 · 推荐理由 |
+| --- | --- |
+| ![首页](docs/screenshots/home.jpg) | ![选题雷达](docs/screenshots/picker.jpg) |
+
+| 拆题卡 · 明确交付物 | 方案横向对比 · 并列候选 |
+| --- | --- |
+| ![拆题卡](docs/screenshots/tasks.jpg) | ![方案对比](docs/screenshots/method.jpg) |
+
+| 调权重看排名翻转（C 题演示） | 论文 · 敏感性与验证 / 引用溯源 |
+| --- | --- |
+| ![权重演示](docs/screenshots/tradeoff.jpg) | ![论文](docs/screenshots/paper.jpg) |
+
+## 核心功能
+
+### 1. 四步研究工作台
+- **定题拆题**：本地规则或 AI 拆题，每张任务卡写明“做完要交什么”。
+- **比较与建模**：按当前这一问匹配候选方案，支持并排卡片 + 横向对比表。
+- **求解与验证**：解析推导、题面参数、观测数据、情景仿真四条路径；支持 CSV/TSV 导入、表达式试算与独立复算。
+- **论文与审稿**：从模型、公式、结果、验证自动关联到论文对应章节，引用过期标黄提醒。
+
+### 2. 按问推荐，不再“一套方案打天下”
+以 C 题为例：
+- Q1（量化各区域公平与效率）→ **分区域公平—效率对照** / **综合评价排序（熵权–TOPSIS）**；当前偏好下同分时显示**并列候选**，不硬标首选。
+- Q2（识别充电服务缺口及驱动因素）→ **服务缺口四象限识别** / **空间回归与分位数回归归因**。
+- Q3（预算约束下的新增站点）→ **预算约束集合覆盖选址（MILP）** / **贪心边际效益选址（基线）**。
+- 偏好（综合/易实现/可解释/创新）会改变权重与推荐；同分统一按“并列候选”处理。
+
+### 3. “调权重，看排名翻转”交互演示
+- C 题项目在「求解与验证」底部提供公平性 ↔ 效率滑杆，实时显示候选站点排名。
+- 名次变化站点高亮（↑/↓），并给出首选翻转阈值，例如当前示例数据下 42%/47%/64% 的切换点。
+- 一键把当前权重、排名图和参数文字插入论文 **Sensitivity & Validation** 章节；后续改权重会提示旧引用过期。
+- 说明：**候选站点是示例数据**，只用于演示权重敏感性；正式结论需要换成本题实测覆盖率/利用率。
+
+### 4. 审稿官数字追问与版本回退
+- 论文右侧「审稿官追问 · 本章数字」：点击数字查看来自哪一问、哪次实验、基线/对照说明。
+- 重跑实验或改参数后提示“仍引用上一版结果”，弹窗**并排对比旧值/最新结果**，由作者决定「更新」或「保留上一版」。
+- 版本与记录保留最近 35 个阶段版本，可「从此版本继续」回退到中间某一步，不必删题重做。
+- 当前自动溯源只覆盖**已插入的关联引用**；纯手写、未关联的数字不会自动识别。
+
+### 5. 四个角色，各自独立的模型 API
+- 角色：**选题拆题官 / 建模师 / 程序员 / 审稿官**，每个角色可独立配置服务商、API Key、模型和接口地址。
+- 支持服务商：DeepSeek、Kimi、智谱、MiniMax、GLM、千问、混元、Claude、OpenAI、Gemini。
+- **接口地址（选填）**：可填自己的 OpenAI 兼容中转站（`https://…/v1`）；官方地址在部分网络下不可直连时，填中转即可。
+- 安全限制：仅允许 `https://`、443 端口和公网地址（拒绝 localhost、内网 IP、保留地址等）。
+- 密钥只保存在当前服务进程内存中，不写入项目数据、不返回给浏览器；服务重启需重新填写。
+- 团队工作区：创建者可配置全部角色；成员认领自己的角色后，可配置自己负责角色的 API（不能改他人角色、不能清除全部密钥）。
+
+### 6. 团队协作与权限
+- 访客从空白工作区开始；团队支持房间、邀请码、成员角色、共享笔记同步与冲突合并。
+- 团队成员可认领角色（选题拆题官/建模师/程序员/审稿官），对应角色可推进任务、修改成果、配置自己的模型 API。
+- 个人工作区与团队工作区数据隔离；关键操作保留版本与用量记录。
+
+### 7. 题库与离线能力
+- 内置 2018–2026 共 54 道历年题（题面文本与元数据在 `tribody/knowledge.json`），不依赖 GitHub 即可浏览。
+- 36 份 COMAP 原题 PDF 与附件**不随代码仓库分发**（体积约 72MB 且有版权）；需要本地查看 PDF 时放入 `library/`，说明见 [library/README.md](library/README.md)。
+- 离线单文件预览由 `python build_public.py` 生成 `public/index.html`。
+
+## 快速开始
+
+环境要求：Python 3.11+；Node.js（仅跑前端/求解器测试时需要）；Windows / macOS / Linux 均可。
+
+```bash
+git clone https://github.com/SMJ123-ART/MCM-Studio.git
+cd MCM-Studio
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
 python -m pip install -r deploy/requirements.txt
-python -m unittest discover -s tests
+```
+
+### 本地工作台（推荐）
+
+```bash
+python -X utf8 launch.py
+```
+
+打开 http://127.0.0.1:8878/ （Windows 也可双击 `Studio.cmd`；如果本机 `py` 启动器不可用，直接用上面的 `python` 命令）。
+- `python -X utf8 launch.py --discuss` 或 `Discuss.cmd`：启动时选择服务商、模型和 Key，进入外部讨论模式。
+- 不配置任何 API 也可用本地规则完成拆题、建模、试算、论文与审稿。
+- 模型配置也可在打开的工作台右上角「⚙ API 设置」按四个角色分别填写。
+
+### 团队版预览
+
+```bash
 python -m tribody.team_server --local
-~~~
+# 另开终端生成一次性注册码
+python -m tribody.team_server --local --invite
+```
 
-访问 http://127.0.0.1:8877/try/ 预览团队版访客模拟：访客从空白工作区开始（不预置题目或进度），自己选题、拍板、推进任务。访客草稿是临时的，超时或服务重启后清除。需要测试注册时，另开终端运行 python -m tribody.team_server --local --invite 生成自己的邀请码。部署参考 deploy/部署与使用.md。
+访问 http://127.0.0.1:8877/try/ 体验访客空白工作区；访问 `/login` 用邀请码注册团队账号。
 
-若只需五角色单机模拟，运行 python -m tribody.simulation 后打开 http://127.0.0.1:8876/ 。模拟不调用付费 API。外部模型模式参见使用说明.md，凭据仅通过环境变量配置。
+### 测试
 
-## 定位代码
+```bash
+python -m unittest discover -s tests -v
+node tests/research_solver.cjs
+node tests/research_sync.cjs
+node tests/research_ui.cjs
+```
 
-- web/index.html、studio.css、studio.js、studio-data.js 为前端。web/studio-api.js 为后端适配层。静态版由 build_public.py 替换适配层，仅支持演示和题库查询。
-- tribody/team.py 和 team_server.py 负责团队与访客服务。server.py 负责单机接口。mcm.py 与 store.py 管理工作流和持久化。
-- simulation.py、experiments.py 负责模拟，providers.py 负责外部模型。角色为 DeepSeek 查资料、Claude 建模、Codex 编程、Gemini 写论文、GPT 审稿。
-- tribody/catalog.json 为工作题目。tribody/knowledge.json 为历年题库（含本地题面文本 statement）。library/ 随包附带 36 道历年原题 PDF 与附件，由服务端 `/library/` 或静态包 `public/library/` 提供，无需 GitHub；2020、2023 两年只保留本地主题与笔记。COMAP 目录与参赛论文原文仍是外链。
-- 结果共享：团队工作区顶栏「团队分工」按五个角色认领任务，任务成果保存在共享工作区；个人区与访客不显示分工。
-- 历年题库里勾选感兴趣的题可生成 2 道原创新选题（N1、N2…），之后可正常选题、拍板、实验与审稿；推荐结果支持「按思路再推荐」（输入框 → `topics/generate` 的 `hint`）、「修改」（`topics/update`）和「移除」（`topics/remove`）。
-- 交付成果里的资料简报、建模方案与 Python 程序支持手动修改（`artifacts/update`），修改会同步到交付物和共享工作区。
-- 未包含生产数据、密钥、账号、邀请码、服务器配置和发布凭据。运行时会创建本地数据目录。
+- 当前 Python 测试 **109 项**；仓库不含题库 PDF 时，3 项 PDF 相关测试自动跳过。
+- Node 测试 **3 项**：求解器回归、团队同步冲突、工作流 UI mock。
+- CI 配置见 [.github/workflows/tests.yml](.github/workflows/tests.yml)。
 
+### 离线单文件预览
 
-## 代码仓库协作（补充）
+```bash
+python build_public.py
+# 生成 public/index.html（可连同 public/fonts、public/library 一起拷走）
+```
 
-- `library/` 中的 COMAP 原题 PDF 与附件不进入仓库，按需单独拷贝；其余代码、测试、文档均在此。
-- 本地安装依赖：`python -m pip install -r deploy/requirements.txt`；测试：`python -m unittest discover -s tests`。
-- 运行本地工作台：Windows 双击 `Studio.cmd` 或执行 `python -X utf8 launch.py`；团队预览：`python -m tribody.team_server --local`。
-- 密钥与本机/线上数据不进入仓库：`data/`、`mcm-guest-*/`、环境变量与服务器 `/var/lib/mcm-team` 均忽略。
+> 重建后不要直接改生成的 HTML；改 `web/` 源文件后重新运行脚本。
+
+## 目录结构
+
+```text
+.
+├── web/                      前端工作台（research.js/css 为主，studio.js 为旧版保留）
+├── tribody/                  后端：mcm、team、connections、providers、simulation、store 等
+├── tests/                    Python + Node 测试
+├── deploy/                   依赖、Docker、nginx、部署文档
+├── launch.py                 本机单机工作台启动器（studio 8878 端口）
+├── build_public.py           离线单页构建脚本
+├── assets/                   图标与 README 截图（docs/screenshots）
+├── library/                  题库 PDF 占位说明（PDF 需另行放入）
+├── docs/screenshots/         README 截图
+└── public/                   生成产物（index.html、fonts；library 副本不入库）
+```
+
+### 主要模块
+
+| 模块 | 作用 |
+| --- | --- |
+| `web/research.js` | 新研究工作台：四步流程、方案对比、权重演示、论文联动、审稿官数字追问、版本与协作记录 |
+| `web/studio.js` | 旧版工作台（保留兼容，`?classic=1` 进入） |
+| `tribody/mcm.py` | 工作流 API：拆题、方案、求解、论文、引用、notebook 同步、coach 讨论 |
+| `tribody/connections.py` / `providers.py` | 四角色独立模型连接、10 家服务商、自定义中转、SSRF 校验、用量统计 |
+| `tribody/team.py` / `team_server.py` | 团队/访客服务：房间、邀请码、成员角色权限、共享笔记 |
+| `tribody/simulation.py` / `experiments.py` | 无 API 时的本地规则与模拟求解 |
+| `tribody/knowledge.json` | 历年题库元数据与题面文本 |
+
+## 模型 API 配置说明
+
+- 入口：工作台右上角 **⚙ API 设置** → 四个角色标签分别配置。
+- 每个角色支持：选服务商 → 填 API Key →（可选）获取模型列表/手填模型 ID → 测试连接 → 应用到当前角色。勾选「同时应用到其余三个角色」可一次配好全部（团队中仅创建者可用）。
+- 自定义中转：填 OpenAI 兼容 Base URL，例如 `https://relay.example.com/v1`（也接受完整 `/chat/completions`，会自动规范化）。
+- 服务器端也可通过环境变量预设（初始时赋给四个角色，实际以界面配置为准）：
+  `DEEPSEEK_API_KEY`、`MOONSHOT_API_KEY`、`ZHIPU_API_KEY`、`MINIMAX_API_KEY`、`GLM_API_KEY`、`DASHSCOPE_API_KEY`、`HUNYUAN_API_KEY`、`ANTHROPIC_API_KEY`、`OPENAI_API_KEY`、`GEMINI_API_KEY`（配套 `*_MODEL` 可选）。
+- 国内 7 家在本服务器网络下可直连；Claude / OpenAI / Gemini 官方地址在部分网络下不可直连，建议在「接口地址」填写自己的中转站。
+- 模型返回需为单个 JSON 对象；格式不符会提示“输出格式无效，请更换模型重试”。
+
+## 部署
+
+- 服务器依赖仅 `deploy/requirements.txt`（Flask 3.1 + waitress 3.0）；Python 3.10+ 可运行。
+- 团队服务入口：`python -m tribody.team_server`，监听 `127.0.0.1:8877`；使用反向代理提供 HTTPS。
+- 子路径部署（例如 `/mcm`）设置 `MCM_URL_PREFIX=/mcm`；数据目录 `MCM_TEAM_DATA=/var/lib/mcm-team`。
+- 完整步骤、nginx/cloudflared/Docker 示例与升级备份说明见 [deploy/部署与使用.md](deploy/部署与使用.md)。
+- 注意：团队版要调用外部模型 API 时，需要允许服务进程出站访问公网（不要给 systemd 单元设置 `IPAddressDeny=any`）；否则 API 设置会一直超时。
+
+## 已知限制与后续方向
+
+- 权重滑杆演示使用**示例候选站点**（C 题第一版），正式结论需要替换为实测数据；后续可让用户导入自己的候选站点表。
+- 本地规则的分问方案目前对 C 题做了细化；其他题先沿用种子方法匹配，可按同样思路继续细分。
+- 审稿官数字追问目前只关联已插入的模型/公式/结果/验证/权重图；自由手写数字不自动溯源。
+- 题库 PDF 与附件不随仓库分发；公开部署请仅提供你有权分发的资料。
+- 团队服务的 API 配置保存在单进程内存中，服务重启后需重新填写；团队数据在服务器数据目录，不进入仓库。
+- 旧版工作台（`?classic=1`）保留用于兼容与部分旧功能，新功能优先在 `web/research.js` 迭代。
+
+## 参与贡献
+
+欢迎提 Issue 和 Pull Request。协作流程、分支命名、测试要求与禁止提交的内容见 [CONTRIBUTING.md](CONTRIBUTING.md)。仓库协作者可直接推送分支；非协作者可 Fork 后发起 PR。
+
+## 文档索引
+
+- [新版使用说明](新版使用说明.md) — 当前研究工作台的使用手册
+- [使用说明](使用说明.md) — 旧版工作台说明（历史参考）
+- [HANDOFF](HANDOFF.md) / [00-开发交接](00-开发交接.md) — 开发交接记录（历史参考）
+- [deploy/部署与使用.md](deploy/部署与使用.md) — 服务器部署、nginx、Docker、运维
+
+## 许可与数据来源
+
+- 代码采用 [MIT License](LICENSE)。
+- 题库元数据参考 COMAP 官方题目目录与公开整理仓库 `dick20/MCM-ICM`；COMAP 原题 PDF 与附件的版权归 COMAP 所有，不包含在本仓库中。
