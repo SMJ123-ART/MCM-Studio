@@ -1,0 +1,537 @@
+[
+  {
+    "id": "A",
+    "type": "连续型",
+    "typeEn": "CONTINUOUS",
+    "title": "熔毁边缘",
+    "sub": "极端热浪下的城市电网韧性",
+    "paperShort": "When the Grid Meets the Heat",
+    "paperTitle": "When the Grid Meets the Heat: A Jump-Diffusion Resilience Model for Urban Power Systems",
+    "enName": "urban power-grid resilience under extreme heat",
+    "enTension": "rising cooling demand and transformer overload reinforce each other during heatwaves",
+    "score": 84,
+    "radar": [
+      -0.55,
+      0.2
+    ],
+    "metrics": [
+      [
+        "数据可得性",
+        72
+      ],
+      [
+        "建模空间",
+        91
+      ],
+      [
+        "叙事张力",
+        86
+      ]
+    ],
+    "risks": [
+      "负荷尾部相关性",
+      "电网拓扑简化"
+    ],
+    "tension": "极端热浪下“降温负荷激增”与“设备过载”的正反馈",
+    "assumptionBrief": "忽略跨区输电约束，聚焦配网级负荷",
+    "solveBrief": "蒙特卡洛 + 情景生成，输出失负荷概率",
+    "robustBrief": "尾部参数与热浪持续时间双扰动",
+    "progress": 58,
+    "methods": [
+      {
+        "name": "随机微分方程 + 极值理论",
+        "desc": "用带跳跃项的随机过程刻画热浪冲击下的负荷尖峰，并以广义帕累托分布估计极端失负荷风险。",
+        "formula": "dL<sub>t</sub> = μ(L<sub>t</sub>, t) dt + σ(L<sub>t</sub>, t) dW<sub>t</sub> + J<sub>t</sub> dN<sub>t</sub>",
+        "formulaNote": "跳跃扩散刻画“热浪—空调负荷—变压器过载”的尾部反馈",
+        "tags": [
+          "跳跃扩散",
+          "EVT",
+          "蒙特卡洛"
+        ],
+        "bars": [
+          88,
+          80,
+          74
+        ]
+      },
+      {
+        "name": "两阶段随机规划 + 最优切负荷",
+        "desc": "先在高概率情景下安排机组出力，再在极端情景中按优先级切除可中断负荷，给出韧性成本曲线。",
+        "formula": "min <i>E</i>[ c<sup>⊤</sup>x + Q(x, ξ) ]",
+        "formulaNote": "第一阶段保供、第二阶段止损，权衡韧性投资与失负荷损失",
+        "tags": [
+          "随机规划",
+          "切负荷",
+          "韧性曲线"
+        ],
+        "bars": [
+          84,
+          86,
+          82
+        ]
+      },
+      {
+        "name": "极值回归 + 情景回放",
+        "desc": "用历史热浪事件拟合负荷—温度非线性响应，回放典型极端日，快速得到可解释的失负荷估计。",
+        "formula": "P(L &gt; l) ≈ (1 + ξ(l − μ)/σ)<sup>−1/ξ</sup>",
+        "formulaNote": "小样本下也能给出尾部风险区间，适合作为保守基线",
+        "tags": [
+          "极值理论",
+          "情景回放",
+          "可解释"
+        ],
+        "bars": [
+          70,
+          88,
+          86
+        ]
+      }
+    ]
+  },
+  {
+    "id": "B",
+    "type": "离散型",
+    "typeEn": "DISCRETE",
+    "title": "最后一公里",
+    "sub": "山地景区无人机应急补给调度",
+    "paperShort": "The Last Mile Above the Valley",
+    "paperTitle": "The Last Mile Above the Valley: Robust Drone Scheduling for Emergency Supplies",
+    "enName": "emergency drone rescheduling in mountainous scenic areas",
+    "enTension": "many small, time-critical demand points conflict with limited drone endurance",
+    "score": 88,
+    "radar": [
+      0.28,
+      0.45
+    ],
+    "metrics": [
+      [
+        "数据可得性",
+        82
+      ],
+      [
+        "建模空间",
+        88
+      ],
+      [
+        "叙事张力",
+        90
+      ]
+    ],
+    "risks": [
+      "风速不确定性",
+      "多机协同冲突"
+    ],
+    "tension": "景区应急需求“多点、小批量、强时效”与无人机续航受限",
+    "assumptionBrief": "起降点固定、需求可聚合为小时级",
+    "solveBrief": "鲁棒优化求基线调度表",
+    "robustBrief": "风速与需求双情景压力测试",
+    "progress": 72,
+    "methods": [
+      {
+        "name": "鲁棒 VRP + 两阶段随机规划",
+        "desc": "在风速与需求扰动下最小化飞行成本，并用条件风险价值约束最坏延误，输出可执行的调度表。",
+        "formula": "min Σ c<sub>ij</sub>x<sub>ij</sub> + λ · CVaR<sub>α</sub>(L)",
+        "formulaNote": "λ 控制成本与应急延误的保守程度，可直接做帕累托扫描",
+        "tags": [
+          "鲁棒优化",
+          "VRP",
+          "CVaR"
+        ],
+        "bars": [
+          86,
+          84,
+          90
+        ]
+      },
+      {
+        "name": "时空图网络 + 滚动时域",
+        "desc": "将起降点与航线建成时空图，用图网络预测需求热度，再以滚动时域方式重排下一小时架次。",
+        "formula": "d̂<sub>i,t+1</sub> = f<sub>θ</sub>(G<sub>t</sub>, X<sub>t</sub>)",
+        "formulaNote": "预测与调度解耦，便于用真实数据持续更新",
+        "tags": [
+          "图神经网络",
+          "滚动时域",
+          "需求预测"
+        ],
+        "bars": [
+          90,
+          74,
+          70
+        ]
+      },
+      {
+        "name": "多起点贪心 + 局部搜索",
+        "desc": "以多起点构造初始航线，再用 2-opt、relocate 与 swap 邻域快速改进，适合作为对照基线。",
+        "formula": "L = L<sub>0</sub> ⊕ 2-opt ⊕ relocate ⊕ swap",
+        "formulaNote": "实现成本低、可解释，可作为上界对照验证复杂模型收益",
+        "tags": [
+          "构造启发式",
+          "局部搜索",
+          "基线"
+        ],
+        "bars": [
+          68,
+          90,
+          94
+        ]
+      }
+    ]
+  },
+  {
+    "id": "C",
+    "type": "数据型",
+    "typeEn": "DATA-DRIVEN",
+    "title": "被平均的城市",
+    "sub": "公共充电网络的公平与效率",
+    "paperShort": "Beyond the Averaged City",
+    "paperTitle": "Beyond the Averaged City: A Fairness–Efficiency Evaluation Framework for Public EV Charging Networks",
+    "enName": "fairness and efficiency in public EV charging networks",
+    "enTension": "spatial fairness and utilization efficiency do not always move in the same direction",
+    "score": 92,
+    "radar": [
+      0.56,
+      0.46
+    ],
+    "metrics": [
+      [
+        "数据可得性",
+        88
+      ],
+      [
+        "建模空间",
+        94
+      ],
+      [
+        "叙事张力",
+        90
+      ]
+    ],
+    "risks": [
+      "指标共线性",
+      "空间权重敏感性"
+    ],
+    "tension": "充电设施的“空间公平”与“使用效率”并不总是同向",
+    "assumptionBrief": "以 15 分钟出行圈聚合需求，指标无量纲化",
+    "solveBrief": "组合赋权评价 + SHAP 归因基线",
+    "robustBrief": "权重扰动 × 空间平滑双因素检验",
+    "progress": 68,
+    "methods": [
+      {
+        "name": "EWM–TOPSIS + 可解释 GBDT",
+        "desc": "先用熵权-TOPSIS 构造“公平—效率”综合指数，再用梯度提升树识别非线性驱动因素，SHAP 给出可解释归因。",
+        "formula": "S<sub>i</sub> = 100 · <span class=\"frac\"><span class=\"num\">D<sub>i</sub><sup>−</sup></span><span class=\"den\">D<sub>i</sub><sup>−</sup> + D<sub>i</sub><sup>+</sup></span></span>",
+        "formulaNote": "组合赋权 · 贴近度排序 · SHAP 归因：评价与解释闭环",
+        "tags": [
+          "熵权法",
+          "TOPSIS",
+          "XGBoost",
+          "SHAP"
+        ],
+        "bars": [
+          84,
+          92,
+          88
+        ]
+      },
+      {
+        "name": "空间杜宾模型 + 分位数回归",
+        "desc": "直接估计空间溢出与异质性，用边际效应解释邻近城市群对本地公平性的影响，适合作为计量对照。",
+        "formula": "y = ρ W y + Xβ + WXθ + ε",
+        "formulaNote": "ρ 捕捉空间溢出，分位数回归刻画不同效率水平的异质性",
+        "tags": [
+          "空间计量",
+          "分位数回归",
+          "溢出效应"
+        ],
+        "bars": [
+          88,
+          78,
+          74
+        ]
+      },
+      {
+        "name": "AHP + 灰色关联分析",
+        "desc": "用专家判断构造权重，再以小样本灰色关联度完成排序，适合在数据不完整时快速形成可辩护的基线。",
+        "formula": "r<sub>i</sub> = (1/n) Σ<sub>k</sub> (min Δ + ρ max Δ) / (Δ<sub>ik</sub> + ρ max Δ)",
+        "formulaNote": "专家权重可解释、灰色关联对小样本友好，但创新性有限",
+        "tags": [
+          "AHP",
+          "灰色关联",
+          "小样本"
+        ],
+        "bars": [
+          64,
+          86,
+          90
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D",
+    "type": "运筹型",
+    "typeEn": "OPERATIONS",
+    "title": "绿色航线",
+    "sub": "港口氢能改造的分期投资",
+    "paperShort": "Greener Berths",
+    "paperTitle": "Greener Berths: A Multi-Objective Investment Roadmap for Port Hydrogen Retrofits",
+    "enName": "phased hydrogen retrofits in container ports",
+    "enTension": "high upfront investment and long-run savings create a cross-period commitment problem",
+    "score": 79,
+    "radar": [
+      0.36,
+      0.1
+    ],
+    "metrics": [
+      [
+        "数据可得性",
+        70
+      ],
+      [
+        "建模空间",
+        84
+      ],
+      [
+        "叙事张力",
+        82
+      ]
+    ],
+    "risks": [
+      "投资参数主观性",
+      "政策情景跳变"
+    ],
+    "tension": "高碳锁定与绿色改造的“先投—后省”跨期矛盾",
+    "assumptionBrief": "泊位需求按年粒度聚合，补贴政策外生",
+    "solveBrief": "多目标 MILP 求 Pareto 前沿",
+    "robustBrief": "补贴退坡与碳价情景检验",
+    "progress": 44,
+    "methods": [
+      {
+        "name": "多目标混合整数规划",
+        "desc": "同时最小化资本开支、碳排放与供能风险，输出分期改造的 Pareto 前沿与推荐投资时点。",
+        "formula": "min (C<sub>capex</sub>, E<sub>carbon</sub>, R<sub>risk</sub>)<sup>⊤</sup> s.t. Ax ≤ b",
+        "formulaNote": "离散投资时点 + 连续产能配置，适合给出清晰的分期路线图",
+        "tags": [
+          "MILP",
+          "Pareto",
+          "分期投资"
+        ],
+        "bars": [
+          86,
+          84,
+          82
+        ]
+      },
+      {
+        "name": "系统动力学 + 情景仿真",
+        "desc": "把泊位需求、氢价、设备折旧与补贴退坡建成反馈回路，模拟不同政策情景下的长期演化。",
+        "formula": "X<sub>t+1</sub> = X<sub>t</sub> + ∫(inflow − outflow) dt",
+        "formulaNote": "擅长刻画反馈与滞后，但最优性不如规划模型直接",
+        "tags": [
+          "系统动力学",
+          "情景仿真",
+          "政策评估"
+        ],
+        "bars": [
+          80,
+          82,
+          76
+        ]
+      },
+      {
+        "name": "实物期权 + 延迟决策",
+        "desc": "把改造视为可延迟的期权，在高不确定性下评估“等待一年再投”的价值，避免一次性押注。",
+        "formula": "V = max(NPV<sub>now</sub>, e<sup>−rΔt</sup><i>E</i>[V<sub>wait</sub>])",
+        "formulaNote": "为“何时投”提供金融直觉，可与 MILP 互相校验",
+        "tags": [
+          "实物期权",
+          "不确定性",
+          "择时"
+        ],
+        "bars": [
+          84,
+          74,
+          72
+        ]
+      }
+    ]
+  },
+  {
+    "id": "E",
+    "type": "环境型",
+    "typeEn": "ENVIRONMENT",
+    "title": "退潮之后",
+    "sub": "滨海湿地修复的生态—经济耦合",
+    "paperShort": "After the Tide",
+    "paperTitle": "After the Tide: Coupling Ecological Restoration and Economic Value in Coastal Wetlands",
+    "enName": "ecological–economic coupling in coastal wetland restoration",
+    "enTension": "short-run restoration costs and long-run ecosystem service value are misaligned",
+    "score": 81,
+    "radar": [
+      -0.36,
+      -0.26
+    ],
+    "metrics": [
+      [
+        "数据可得性",
+        78
+      ],
+      [
+        "建模空间",
+        82
+      ],
+      [
+        "叙事张力",
+        85
+      ]
+    ],
+    "risks": [
+      "参数多而数据稀",
+      "生态阈值非线性"
+    ],
+    "tension": "短期修复成本与长期生态服务价值之间的错配",
+    "assumptionBrief": "以水交换周期为时间步，分区管理",
+    "solveBrief": "SD 基线 + 情景对照",
+    "robustBrief": "关键参数拉丁超立方抽样",
+    "progress": 52,
+    "methods": [
+      {
+        "name": "系统动力学 + 情景分析",
+        "desc": "将水文交换、植被恢复与生态服务价值纳入存量—流量反馈，比较不同修复强度下的长期轨迹。",
+        "formula": "dE/dt = αR(t) − βD(E) + γS(t)",
+        "formulaNote": "R 为修复投入，D(E) 为退化损失，S(t) 为生态服务补偿",
+        "tags": [
+          "系统动力学",
+          "情景分析",
+          "反馈回路"
+        ],
+        "bars": [
+          82,
+          84,
+          80
+        ]
+      },
+      {
+        "name": "元胞自动机 + 生态服务价值核算",
+        "desc": "在空间网格上模拟湿地斑块演化，并把面积变化换算为可货币化的生态服务价值。",
+        "formula": "S<sub>i,t+1</sub> = f(S<sub>i,t</sub>, N<sub>i,t</sub>, θ)",
+        "formulaNote": "空间格局变化直观可见，适合配合修复分区地图讲故事",
+        "tags": [
+          "元胞自动机",
+          "空间模拟",
+          "价值核算"
+        ],
+        "bars": [
+          86,
+          78,
+          74
+        ]
+      },
+      {
+        "name": "DPSIR 指标框架 + 障碍度模型",
+        "desc": "从驱动力—压力—状态—影响—响应五层构造指标体系，用障碍度定位修复瓶颈。",
+        "formula": "O<sub>i</sub> = (1 − w<sub>i</sub>r<sub>i</sub>) / Σ(1 − w<sub>i</sub>r<sub>i</sub>)",
+        "formulaNote": "指标诊断强、动态性弱，适合作为政策建议的支撑",
+        "tags": [
+          "DPSIR",
+          "障碍度",
+          "指标诊断"
+        ],
+        "bars": [
+          66,
+          88,
+          88
+        ]
+      }
+    ]
+  },
+  {
+    "id": "F",
+    "type": "政策型",
+    "typeEn": "POLICY",
+    "title": "算法防线",
+    "sub": "生成式 AI 风险传播与监管",
+    "paperShort": "The Algorithmic Firewall",
+    "paperTitle": "The Algorithmic Firewall: Modeling Risk Contagion and Adaptive Regulation of Generative AI",
+    "enName": "risk contagion and adaptive regulation of generative AI",
+    "enTension": "the speed of risk diffusion outpaces the speed of regulatory response",
+    "score": 76,
+    "radar": [
+      -0.08,
+      -0.62
+    ],
+    "metrics": [
+      [
+        "数据可得性",
+        68
+      ],
+      [
+        "建模空间",
+        86
+      ],
+      [
+        "叙事张力",
+        88
+      ]
+    ],
+    "risks": [
+      "参数主观性",
+      "传播机制简化"
+    ],
+    "tension": "创新收益与风险扩散的“速度差”",
+    "assumptionBrief": "异构人群分层，监管工具外生",
+    "solveBrief": "博弈均衡 + 传播仿真基线",
+    "robustBrief": "监管强度与网络结构双扰动",
+    "progress": 37,
+    "methods": [
+      {
+        "name": "多层网络传播 + 演化博弈",
+        "desc": "在“用户—平台—监管”多层网络上耦合风险传播与策略演化，求解监管强度与合规成本的均衡。",
+        "formula": "dx/dt = x(1−x)[ΔU<sub>reg</sub>(y) − C<sub>reg</sub>]",
+        "formulaNote": "x 为监管者严格监管比例，y 为平台合规比例",
+        "tags": [
+          "演化博弈",
+          "多层网络",
+          "均衡分析"
+        ],
+        "bars": [
+          88,
+          82,
+          70
+        ]
+      },
+      {
+        "name": "Agent-Based Model + 政策沙盒",
+        "desc": "为开发者、平台、用户与监管者设定行为规则，在沙盒中比较事前许可、事后追责与透明度披露。",
+        "formula": "S<sub>t+1</sub> = F(S<sub>t</sub>, A<sub>i,t</sub>, π)",
+        "formulaNote": "能刻画异质主体与涌现现象，但参数校准需要透明说明",
+        "tags": [
+          "ABM",
+          "政策沙盒",
+          "涌现"
+        ],
+        "bars": [
+          90,
+          72,
+          68
+        ]
+      },
+      {
+        "name": "风险矩阵 + 系统聚类",
+        "desc": "按发生概率与影响强度构造风险矩阵，再用系统聚类划分风险簇，快速形成监管优先级清单。",
+        "formula": "R<sub>ij</sub> = P<sub>i</sub> × I<sub>j</sub> × D<sub>k</sub>",
+        "formulaNote": "适合作为政策建议的落地层，可与传播模型组合",
+        "tags": [
+          "风险矩阵",
+          "聚类",
+          "优先级"
+        ],
+        "bars": [
+          64,
+          90,
+          90
+        ]
+      }
+    ]
+  }
+]

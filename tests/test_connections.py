@@ -1,0 +1,151 @@
+import unittest
+import json
+import io
+from unittest.mock import patch
+from tribody.connections import Connections, Failure, lookup, AGENT_ROLES
+
+
+class ConnectionTests(unittest.TestCase):
+    def setUp(self):
+        self.links = Connections()
+
+    def send(self, action, model="demo", key="sample-key", base="", role="hub",
+             provider="deepseek", **extra):
+        body = dict(action=action, model=model, key=key, base=base,
+                    provider=provider, version=self.links.version)
+        if role is not None:
+            body["role"] = role
+        body.update(extra)
+        return self.links.handle("POST", body)
+
+    @patch("tribody.connections.ask", return_value={"suggestion": "ok"})
+    def test_four_roles_use_their_own_connection(self, ask):
+        self.send("test", role="hub", provider="deepseek", model="ds")
+        status = self.send("apply", role="hub", provider="deepseek", model="ds")
+        self.assertEqual(status["roles"]["hub"]["provider"], "deepseek")
+        self.assertEqual(status["roles"]["hub"]["model"], "ds")
+        self.send("test", role="executor", provider="kimi", model="kimi-k", key="kimi-key")
+        status = self.send("apply", role="executor", provider="kimi", model="kimi-k", key="kimi-key")
+        self.assertEqual(status["roles"]["executor"]["provider"], "kimi")
+        self.assertFalse(status["roles"]["coder"]["configured"])
+        self.assertNotIn("kimi-key", json.dumps(status))
+        self.assertNotIn("sample-key", json.dumps(status))
+        self.links.coach("hub", "p", "c", {}, status["version"])
+        self.assertEqual(ask.call_args.args[0], "deepseek")
+        self.assertEqual(ask.call_args.kwargs["connection"], ("ds", "sample-key", ""))
+        self.links.coach("executor", "p", "c", {}, status["version"])
+        self.assertEqual(ask.call_args.args[0], "kimi")
+        self.assertEqual(ask.call_args.kwargs["connection"], ("kimi-k", "kimi-key", ""))
+        usage = self.links.status()["usage"]
+        self.assertEqual(usage["hub"]["calls"], 2)
+        self.assertEqual(usage["executor"]["calls"], 2)
+        with self.assertRaises(Failure):
+            self.links.coach("coder", "p", "c", {}, status["version"])
+        with self.assertRaises(Failure):
+            self.links.coach("hub", "p", "c", {}, "stale-version")
+        self.send("test", role="coder", provider="deepseek", model="all-model", key="all-key")
+        status = self.send("apply", role="coder", provider="deepseek", model="all-model",
+                           key="all-key", all=True)
+        self.assertTrue(all(status["roles"][r]["configured"] and
+                            status["roles"][r]["model"] == "all-model" for r in AGENT_ROLES))
+
+    @patch("tribody.connections.ask", return_value={"suggestion": "ok"})
+    def test_switch_and_clear(self, ask):
+        self.send("test")
+        self.assertFalse(self.links.status()["roles"]["hub"]["configured"])
+        with self.assertRaises(Failure):
+            self.send("apply", key="different")
+        status = self.send("apply")
+        self.assertNotIn("sample-key", json.dumps(status))
+        self.links.coach("hub", "prompt", "user", {}, status["version"])
+        self.assertEqual(ask.call_args.kwargs["connection"], ("demo", "sample-key", ""))
+        self.send("test", "another", "")
+        self.send("apply", "another", "")
+        with self.assertRaises(Failure):
+            self.links.coach("hub", "prompt", "user", {}, status["version"])
+        cleared = self.send("clear", role="hub")
+        self.assertFalse(cleared["roles"]["hub"]["configured"])
+        with self.assertRaises(Failure):
+            self.send("test", key="")
+        self.send("test", role="executor", provider="kimi", key="kimi-key")
+        self.send("apply", role="executor", provider="kimi", key="kimi-key")
+        all_clear = self.send("clear", role=None)
+        self.assertTrue(all(not v["configured"] for v in all_clear["roles"].values()))
+
+    @patch("tribody.connections.ask")
+    def test_failed_test_preserves_working_model(self, ask):
+        ask.return_value = {"suggestion": "ok"}
+        self.send("test")
+        self.send("apply")
+        ask.return_value = {}
+        with self.assertRaises(Failure):
+            self.send("test", "unavailable")
+        self.assertEqual(self.links.status()["roles"]["hub"]["model"], "demo")
+        with self.assertRaises(Failure):
+            self.send("apply", "unavailable")
+
+    @patch("urllib.request.urlopen")
+    def test_quota_and_models(self, get):
+        get.return_value = io.BytesIO(b'{"balance_infos":[{"currency":"CNY","total_balance":"2.00"}],"is_available":true}')
+        self.assertEqual(self.send("balance")["balance"], "2.00 CNY")
+        with self.assertRaises(Failure):
+            lookup("kimi", "test", True)
+        get.return_value = io.BytesIO(b'{"data":[{"id":"beta"}]}')
+        self.assertEqual(lookup("kimi", "test", False)["models"], ["beta"])
+        self.assertEqual(get.call_args.args[0].get_header("Authorization"), "Bearer test")
+
+    @patch("tribody.connections.ask", return_value={"suggestion": "ok"})
+    def test_custom_base_rules(self, ask):
+        with self.assertRaisesRegex(Failure, "https"):
+            self.send("test", base="http://example.com/v1")
+        with self.assertRaisesRegex(Failure, "内网"):
+            self.send("test", base="https://127.0.0.1/v1")
+        with self.assertRaisesRegex(Failure, "内网"):
+            self.send("test", base="https://localhost/v1")
+        with patch("tribody.providers.socket.getaddrinfo",
+                   return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]):
+            self.send("test", base="https://relay.example/v1/")
+            status = self.send("apply", base="https://relay.example/v1/")
+            self.assertEqual(status["roles"]["hub"]["base"], "https://relay.example/v1")
+            self.assertNotIn("sample-key", json.dumps(status))
+            accepted = ask.call_args.kwargs["connection"]
+            self.assertEqual(accepted[2], "https://relay.example/v1")
+
+    @patch("tribody.providers.urllib.request.urlopen")
+    def test_ask_uses_custom_base(self, send):
+        from tribody.providers import ask
+        send.return_value.__enter__.return_value.read.return_value = (
+            b'{"choices":[{"message":{"content":"{\\"suggestion\\":\\"ok\\"}"}}]}')
+        with patch("tribody.providers.socket.getaddrinfo",
+                   return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]):
+            ask("claude", "hi", {}, connection=("claude-demo", "k", "https://relay.example/v1/chat/completions"))
+        self.assertEqual(send.call_args.args[0].full_url, "https://relay.example/v1/chat/completions")
+
+    @patch("tribody.providers.urllib.request.urlopen")
+    def test_compatible_provider_request(self, send):
+        from tribody.providers import ask
+        send.return_value.__enter__.return_value.read.return_value = (
+            b'{"choices":[{"message":{"content":"{\\"suggestion\\":\\"ok\\"}"}}],'
+            b'"usage":{"prompt_tokens":7,"completion_tokens":5}}')
+        usage = {}
+        result = ask("kimi", "hi", {"a": 1}, usage=usage, connection=("moonshot-v1-8k", "k"))
+        self.assertEqual(result, {"suggestion": "ok"})
+        self.assertEqual(usage, {"model": "moonshot-v1-8k", "tokens": 12})
+        req = send.call_args.args[0]
+        self.assertEqual(req.full_url, "https://api.moonshot.cn/v1/chat/completions")
+        self.assertEqual(req.get_header("Authorization"), "Bearer k")
+        body = json.loads(req.data)
+        self.assertNotIn("response_format", body)
+        self.assertEqual(body["messages"][0]["role"], "system")
+
+    @patch("urllib.request.urlopen")
+    def test_pasted_header_and_auth_failure(self, get):
+        from urllib.error import HTTPError
+        get.side_effect = HTTPError("https://api.deepseek.com/models", 401, "unauthorized", {}, None)
+        with self.assertRaisesRegex(Failure, "认证失败") as caught:
+            self.send("models", key='Authorization: Bearer "sample-key"')
+        self.assertEqual(get.call_args.args[0].get_header("Authorization"), "Bearer sample-key")
+        self.assertNotIn("sample-key", str(caught.exception))
+        with self.assertRaises(Failure):
+            self.send("balance", key="sk-****")
+        self.assertEqual(get.call_count, 1)

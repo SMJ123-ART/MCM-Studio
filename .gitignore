@@ -1,0 +1,35 @@
+# Runtime data and personal workspace state
+data/
+.tribody/
+mcm-guest-*/
+*.env
+.env*
+.tmp/
+.tmp_browser/
+playwright-report/
+test-results/
+
+# Local assets excluded from git (COMAP PDFs/attachments, built copies)
+library/*
+!library/README.md
+public/library/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.pytest-info
+*.egg-info/
+dist/
+build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log

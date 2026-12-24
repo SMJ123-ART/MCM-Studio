@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作区 · MCM Studio</title><link rel="icon" href="{{base}}/studio-icon.svg">
+<style>
+*{box-sizing:border-box}body{background:#0a0b0e;color:#f7f7f3;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{max-width:940px;margin:auto;padding:36px 22px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid #2c3037}header b{letter-spacing:.12em}header img{vertical-align:middle;margin-right:10px}
+h1{font-size:clamp(26px,4vw,40px);margin:32px 0 20px}h2{font-size:21px;margin:4px 0 16px}p,small,label{color:#bdc3ce}small{font-size:12px}
+section{background:#12151c;border:1px solid #282d38;border-radius:20px;margin:16px 0;padding:24px;overflow-wrap:anywhere}
+a,button{font:inherit;font-size:14px;font-weight:650;cursor:pointer;color:#d7ff3f;text-decoration:none;background:none;border:0;padding:8px 0}
+.primary{color:#101109;background:#d7ff3f;border-radius:12px;padding:10px 20px;display:inline-block}
+input{font:inherit;background:#090b0f;color:white;border:1px solid #393e48;border-radius:10px;padding:11px;width:100%;margin:5px 0 13px}input[type=checkbox]{width:auto;accent-color:#d7ff3f}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}.grid section{margin:0}
+.narrow{max-width:510px;margin:7vh auto}.error{color:#ffad92}code{display:block;padding:14px;background:#08090c;color:#d7ff3f;user-select:all}
+details{border-top:1px solid #333844;margin-top:18px;padding-top:12px}summary{cursor:pointer}nav{justify-content:flex-start}
+</style></head><body>
+{% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+<main><header><b><img width="34" src="{{base}}/studio-icon.svg" alt="">MCM STUDIO</b>
+{% if g.user %}<form method="post" action="{{base}}/logout">{{ token() }}{{ g.user.name }}　<button>退出</button></form>{% else %}<small>五角色模拟</small>{% endif %}</header>
+{% if login %}<section class="narrow"><a class="primary" href="{{base}}/try/">直接体验，无需登录 →</a><h2 style="margin-top:25px">团队登录</h2>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="{{base}}/login">{{ token() }}
+<label>用户名<input required name="name" autocomplete="username" minlength="2" maxlength="32"></label>
+<label>密码<input required type="password" name="password" autocomplete="current-password" minlength="10" maxlength="128" placeholder="至少 10 位"></label>
+
+<nav><button name="action" value="login" class="primary">登录</button></nav>
+<details><summary>有邀请码？注册账号</summary><label>邀请码<input name="code" autocomplete="off"></label><button name="action" value="register">使用上方用户名和密码注册</button></details></form>
+<p>已有账号？登录后在首页输入团队邀请码。</p></section>
+{% elif error %}<section><p class="error">{{error}}</p><a href="{{base}}/">返回工作区</a></section>
+{% elif code %}<section><h2>邀请成员加入「{{title}}」</h2><p>将网站地址和下方邀请码私下发给队友。邀请码 24 小时有效，限用一次。加入后可查看团队全部题目、推进任务、编辑和审阅论文。</p><code>{{code}}</code><p>重新生成会使上一枚未使用的邀请码失效。</p><a href="{{base}}/">返回工作区</a></section>
+{% else %}<h1>我的工作区</h1>
+{% for r in rooms %}<section><div class="row"><div><small>{{ '仅自己可见' if r.personal else ('团队 · 创建者' if r.owner==g.user.id else '团队 · 协作者') }}</small><h2>{{r.title}}</h2></div>
+<nav><a href="{{base}}/w/{{r.id}}/" class="primary">进入工作区 →</a><a href="{{base}}/w/{{r.id}}/#paper">论文阁</a></nav></div>
+{% if not r.personal %}<details><summary>团队成员 · {{ people[r.id]|length }}</summary>
+{% for person in people[r.id] %}<div class="row"><span>{{person.name}} {{'· 创建者' if person.id==r.owner else ''}} {% for role in roles[r.id].members|selectattr('id','equalto',person.id)|first %}{% for key in role.roles %}<small>[{{ roles[r.id].roles|selectattr('key','equalto',key)|map(attribute='label')|first }}]</small> {% endfor %}{% endfor %}</span>
+{% if r.owner==g.user.id and person.id!=r.owner %}<form action="{{base}}/manage" method="post">{{token()}}<input type="hidden" name="room" value="{{r.id}}"><input type="hidden" name="uid" value="{{person.id}}"><button name="action" value="remove">移除成员</button></form>{% endif %}</div>{% endfor %}
+<small>进入工作区后打开「团队分工」，为每个人认领角色（查题拆题 / 建模师 / 程序员 / 论文写作 / 审稿官）。</small>
+{% if r.owner==g.user.id %}<form method="post" action="{{base}}/manage">{{token()}}<input type="hidden" name="room" value="{{r.id}}"><nav><button name="action" value="invite">生成邀请码</button><button name="action" value="cancel">撤销邀请码</button></nav></form>{% endif %}
+</details>{% endif %}</section>{% endfor %}
+<div class="grid"><section><h2>创建团队</h2><form method="post" action="{{base}}/manage">{{token()}}<input name="room" type="hidden" value="{{rooms[0].id}}">
+<label>团队名称<input name="title" maxlength="48" required></label><label><input type="checkbox" name="copy" value="1"> 复制原版个人区当前题目、任务、日志与论文（新版请导入项目备份）</label><br><button class="primary" name="action" value="create">创建团队</button></form></section>
+<section><h2>加入团队</h2><form method="post" action="{{base}}/manage">{{token()}}<label>团队邀请码<input name="code" required autocomplete="off"></label><button class="primary" name="action" value="join">加入</button></form></section></div>
+<p>团队成员共享同一份草稿。多人同时修改时，版本冲突会阻止覆盖。请先导出副本，再刷新核对。</p>
+{% endif %}</main></body></html>

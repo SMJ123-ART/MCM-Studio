@@ -1,0 +1,78 @@
+# MCM Studio 子路径部署示例（/mcm/）
+# 服务器：Ubuntu 22.04 + nginx 1.18，cloudflared 隧道指向 127.0.0.1:3001
+# 同机还有 Ginkgo（原 3000 HTTPS / 3001 HTTP，迁移后 3002 HTTPS / 3003 HTTP）
+#
+# mcm-team.service 需增加：Environment=MCM_URL_PREFIX=/mcm
+# 运行：python -m tribody.team_server（MCM_TEAM_DATA=/var/lib/mcm-team，监听 127.0.0.1:8877）
+
+# 1) cloudflared 隧道入口（127.0.0.1:3001）：/mcm/ 交给 MCM，其余交给 Ginkgo
+server {
+    listen 127.0.0.1:3001;
+    server_name _;
+    absolute_redirect off;
+
+    client_max_body_size 2m;
+    proxy_read_timeout 200s;
+    proxy_send_timeout 200s;
+    proxy_buffering off;
+
+    location = /mcm { return 302 /mcm/; }
+
+    location /mcm/ {
+        proxy_pass http://127.0.0.1:8877/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Prefix /mcm;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3003;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    }
+}
+
+# 2) 公网 3000 端口（直连 IP / 域名）：使用 Ginkgo 的现有证书
+server {
+    listen 3000 ssl;
+    server_name yinxing-wen.duckdns.org 8.162.1.248 _;
+
+    ssl_certificate     /opt/ginkgo/certs/fullchain.pem;
+    ssl_certificate_key /opt/ginkgo/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 2m;
+    proxy_read_timeout 200s;
+    proxy_send_timeout 200s;
+    proxy_buffering off;
+
+    location = /mcm { return 301 /mcm/; }
+
+    location /mcm/ {
+        proxy_pass http://127.0.0.1:8877/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Prefix /mcm;
+    }
+
+    location / {
+        proxy_pass https://127.0.0.1:3002;
+        proxy_ssl_server_name on;
+        proxy_ssl_name yinxing-wen.duckdns.org;
+        proxy_ssl_verify off;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

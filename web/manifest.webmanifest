@@ -1,0 +1,22 @@
+{
+  "name": "MCM Studio — 美赛建模与论文工作台",
+  "short_name": "MCM Studio",
+  "description": "面向美赛的多智能体建模与论文工作台：选题雷达、方法路线、多智能体协作、在线写作与 PDF 导出。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/studio-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN" data-view="model" data-task="hub">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MCM Studio">
+  <meta name="theme-color" content="#08090c">
+  <meta name="description" content="MCM Studio — 面向美赛的多智能体建模与论文工作台。">
+  <title>MCM Studio · 美赛多智能体建模与论文工作台</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/studio-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./studio.css?v=20261223v3">
+  <script src="./studio-data.js?v=20261223v3" defer></script>
+  <script src="./studio-api.js?v=20261223v3" defer></script>
+  <link rel="stylesheet" href="./research.css?v=11">
+  <script src="./research.js?v=20" defer></script>
+  <script src="./studio.js?v=20261223v3" defer></script>
+</head>
+<body data-view="model" data-task="hub">
+  <a class="skip-link" href="#modelView">跳到建模工作区</a>
+
+  <header class="app-topbar">
+    <a class="brand" href="#model" aria-label="MCM Studio 首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+          <circle cx="18" cy="18" r="15.5" stroke="currentColor" stroke-opacity=".2"/>
+          <path d="M18 6 L29 25.2 H7 Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          <circle cx="18" cy="6" r="3.1" fill="#d7ff3f"/>
+          <circle cx="29" cy="25.2" r="3.1" fill="#7aa2ff"/>
+          <circle cx="7" cy="25.2" r="3.1" fill="#ff8266"/>
+          <circle cx="18" cy="18" r="2.1" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-type">
+        <strong>MCM</strong>
+        <em>STUDIO</em>
+      </span>
+    </a>
+
+    <nav class="view-switch" id="viewSwitch" aria-label="工作区切换" data-active="model">
+      <span class="view-thumb" aria-hidden="true"></span>
+      <button type="button" data-view-btn="model" aria-pressed="true">
+        <span class="vs-num">01</span>
+        <span class="vs-name">建模舱</span>
+        <span class="vs-en">MODEL</span>
+      </button>
+      <button type="button" data-view-btn="paper" aria-pressed="false">
+        <span class="vs-num">02</span>
+        <span class="vs-name">论文阁</span>
+        <span class="vs-en">PAPER</span>
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <span class="sprint-chip" title="MCM/ICM 四天冲刺"><i></i>MCM/ICM · 4 DAYS</span>
+      <button type="button" id="teamOpen" class="top-link" hidden>团队分工</button>
+      <button type="button" id="libraryTop" class="top-link">历年题库</button>
+      <button type="button" id="sourcePill" class="source-pill" data-mode="offline" title="点击重新检测本机后端">
+        <i></i><span id="sourceText">检测后端…</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="desk" hidden></main><dialog id="sheetDialog" class="studio-dialog dark-dialog"></dialog>
+  <!-- ============================== 建模舱 ============================== -->
+  <main id="modelView" class="model-view" aria-label="建模舱">
+    <aside class="rail" aria-label="赛题列表">
+      <div class="rail-heading">
+        <span class="kicker">PROBLEM SET</span>
+        <h2>选题雷达</h2>
+        <p id="problemCount">6 道示例赛题 · 已扫描</p>
+      </div>
+      <div id="problemList" class="problem-list" role="listbox" aria-label="示例赛题"></div>
+      <div class="rail-foot">
+        <span class="kicker">MANUSCRIPT</span>
+        <button type="button" class="draft-card" id="draftShortcut">
+          <span class="draft-card-copy">
+            <small id="draftShortcutMeta">论文草稿 · Problem C</small>
+            <strong id="draftShortcutTitle">Beyond the Averaged City</strong>
+          </span>
+          <span class="draft-arrow" aria-hidden="true">↗</span>
+        </button>
+        <p class="rail-note">演示赛题、指标与论文内容均为界面示例，不代表官方赛题或真实数据。</p>
+      </div>
+    </aside>
+
+    <div class="model-main">
+      <section class="task-page-head" id="taskPageHead" aria-label="任务页头部"></section>
+
+      <section class="task-hub" id="taskHub" aria-label="任务总览">
+        <div class="task-hub-head">
+          <div>
+            <p class="kicker">WORKFLOW</p>
+            <h1>工作流程</h1>
+            <p class="task-hub-lede">你只需要选一道题、拍板一条方法路线、看结果并导出；其余交给四个智能体。点下面任意一个球体，进入对应的任务独立页面。</p>
+          </div>
+          <div class="task-hub-side">
+            <div class="task-hub-meta"><span id="taskHubProgress">0 / 4 已完成</span><i><b id="taskHubBar" style="width:0%"></b></i></div>
+            <div class="task-hub-now" id="taskHubNow">尚未选择题目 · 先选一道题开始</div>
+            <button type="button" class="task-hub-next" id="taskHubNext"><span>第 1 步：先选一道题</span><span aria-hidden="true">→</span></button>
+            <div class="kb-actions"><button type="button" class="task-hub-reset" id="libraryOpen">历年题库与论文 ↗</button>
+            <button type="button" class="task-hub-reset" id="taskHubReset">↺ 从头开始</button></div>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="brief-hero" id="briefHero" aria-label="当前题目与选题雷达">
+        <canvas id="heroField" aria-hidden="true"></canvas>
+        <div class="hero-copy">
+          <div class="selected-card" id="heroSelected"></div>
+        </div>
+
+        <div class="hero-radar">
+          <div class="radar-head">
+            <span class="radar-live"><i></i>LIVE SCAN</span>
+            <span id="radarMeta">6 题 · 2 高匹配</span>
+          </div>
+          <div id="radarMount" class="radar-mount"></div>
+          <div class="radar-legend">
+            <span><i class="lg-dot lg-lime"></i>当前首选</span>
+            <span><i class="lg-dot lg-ghost"></i>候选赛题</span>
+            <span><i class="lg-dot lg-ring"></i>点击切换</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="agent-section" aria-label="四个智能体与共享黑板">
+        <div id="agentStrip" class="crew-stage" aria-label="四智能体协同网络"></div>
+      </section>
+
+      <div class="work-grid">
+        <section class="panel method-panel" id="methodPanel" aria-labelledby="methodHeading">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">STEP 2 · METHOD STACK</p>
+              <h2 id="methodHeading">第 2 步：选路线</h2>
+            </div>
+            <span class="soft-chip" id="methodReviewChip">审稿官预审通过 ✓</span>
+          </div>
+          <div id="methodTabs" class="method-tabs" role="tablist" aria-label="候选方法"></div>
+          <div id="methodDetail" class="method-detail"></div>
+        </section>
+
+        <div class="side-stack">
+          <section class="panel decision-panel" id="decisionPanel" aria-labelledby="decisionHeading">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">STEP 2 · YOUR DECISION</p>
+                <h2 id="decisionHeading">第 2 步：你来拍板</h2>
+              </div>
+              <span class="count-chip" id="decisionCount">1 项待定</span>
+            </div>
+          <div id="decisionBody"></div>
+          </section>
+
+          <section class="panel tasks-panel" id="tasksPanel" aria-labelledby="tasksHeading">
+            <div class="panel-head">
+              <div>
+                <p class="kicker" id="tasksKicker">STEP 3-4 · TASK FLOW</p>
+                <h2 id="tasksHeading">第 3-4 步：谁在做什么</h2>
+              </div>
+              <span class="count-chip" id="taskCount">4 项</span>
+            </div>
+            <div id="tasksList" class="tasks-list"></div>
+          </section>
+        </div>
+      </div>
+
+
+      <section class="deliverable-panel" id="deliverablePanel" aria-label="交付成果"></section>
+
+      <footer class="model-foot">
+        <span>MCM Studio · 2027 备战原型</span>
+      </footer>
+    </div>
+  </main>
+
+  <!-- ============================== 论文阁 ============================== -->
+  <!-- ============================== 智能体专属页面 ============================== -->
+  <main id="agentView" class="agent-page-view" aria-label="智能体专属页面" hidden>
+    <div id="agentPageMount"></div>
+  </main>
+
+  <main id="paperView" class="paper-view" aria-label="论文阁" hidden>
+    <aside class="paper-rail" aria-label="论文目录">
+      <div class="paper-rail-head">
+        <p class="kicker">02 / MANUSCRIPT</p>
+        <h2>论文阁</h2>
+        <p class="paper-rail-sub">从草稿到 PDF，一页不丢。</p>
+      </div>
+
+      <div class="draft-meta-card">
+        <span class="draft-tag" id="paperDraftTag">PROBLEM C · DRAFT 03</span>
+        <strong id="paperDraftTitle">Beyond the Averaged City</strong>
+        <small id="paperDraftSub">MCM/ICM 2027 · Team # 2701234</small>
+      </div>
+
+      <p class="rail-kicker">CONTENTS</p>
+      <nav class="outline" id="paperOutline" aria-label="论文目录"></nav>
+
+      <div class="page-budget">
+        <div class="budget-head"><span>页数预算</span><b><span id="pageCount">≈ 5</span> / 25</b></div>
+        <div class="budget-bar"><i id="pageBudgetBar"></i></div>
+        <p>摘要单独成页，正文连续排版；页数上限以当年官方规则为准。</p>
+      </div>
+
+      <div class="rail-tip">
+        <span class="kicker">WRITING</span>
+        <p>划选正文可使用「润色 / 扩写 / 精简」，修改会自动保存到本机浏览器，不上传云端。</p>
+        <p class="rail-demo-note">当前为示例草稿 · 论文数据为界面演示构造</p>
+      </div>
+    </aside>
+
+    <section class="paper-main" aria-label="论文编辑器">
+      <header class="paper-toolbar">
+        <div class="paper-crumb">
+          <i class="save-dot" id="saveDot"></i>
+          <span id="saveState">已自动保存</span>
+          <span class="crumb-sep">/</span>
+          <span id="paperCrumbProblem">Problem C</span>
+        </div>
+        <div class="paper-tools" role="toolbar" aria-label="文本格式">
+          <button type="button" data-format="bold" title="加粗选中文字"><b>B</b></button>
+          <button type="button" data-format="italic" title="斜体选中文字"><i>I</i></button>
+          <button type="button" data-format="formula" title="在当前位置插入核心公式">∑ 公式</button>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <button type="button" id="continueBtn" class="tool-ai">✦ AI 续写</button>
+        </div>
+        <div class="paper-actions">
+          <button type="button" id="resetDraftBtn" class="icon-btn" title="重置示例草稿" aria-label="重置示例草稿">↺</button>
+          <button type="button" id="exportBtn" class="btn-export"><span>导出 PDF</span><span aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+
+      <div class="paper-scroll" id="paperScroll">
+        <article id="paperSheet" class="paper-sheet" spellcheck="false"></article>
+        <p class="paper-end">— END OF DRAFT —</p>
+      </div>
+    </section>
+
+    <aside class="paper-copilot" aria-label="协作副驾">
+      <div class="copilot-head">
+        <div>
+          <p class="kicker">CO-PILOT</p>
+          <h2>协作副驾</h2>
+        </div>
+        <div class="copilot-score" title="审稿官评分随采纳建议实时变化">
+          <svg viewBox="0 0 60 60" width="58" height="58" aria-hidden="true">
+            <circle class="score-track" cx="30" cy="30" r="24"/>
+            <circle class="score-arc" id="reviewScoreArc" cx="30" cy="30" r="24" pathLength="100"/>
+          </svg>
+          <span class="score-num" id="reviewScore">86</span>
+        </div>
+      </div>
+
+      <div id="paperReviewTask" class="paper-review-task" aria-label="第 4 步审稿任务"></div>
+
+      <div class="copilot-tabs" role="tablist" aria-label="副驾面板">
+        <button type="button" data-copilot-tab="review" aria-pressed="true">审稿官审稿 <span id="reviewBadge">4</span></button>
+        <button type="button" data-copilot-tab="scribe" aria-pressed="false">续写</button>
+        <button type="button" data-copilot-tab="figures" aria-pressed="false">图表</button>
+      </div>
+      <div id="copilotBody" class="copilot-body"></div>
+    </aside>
+  </main>
+
+  <!-- 划选工具栏 -->
+  <div id="selToolbar" class="sel-toolbar" role="toolbar" aria-label="划选文字操作" hidden>
+    <span class="sel-label">WRITING</span>
+    <button type="button" data-ai-action="polish">润色</button>
+    <button type="button" data-ai-action="expand">扩写</button>
+    <button type="button" data-ai-action="condense">精简</button>
+  </div>
+
+  <!-- 任务详情 -->
+  <dialog id="taskDialog" class="studio-dialog dark-dialog" aria-labelledby="taskDialogTitle">
+    <div class="dialog-top">
+      <span class="kicker">TASK BRIEF</span>
+      <button type="button" class="icon-btn dark" data-close-dialog aria-label="关闭任务详情">×</button>
+    </div>
+    <div id="taskDialogBody"></div>
+    <div class="dialog-actions" id="taskDialogFoot"></div>
+  </dialog>
+
+  <!-- 历年题库 -->
+  <dialog id="library" class="studio-dialog dark-dialog" aria-labelledby="libraryTitle">
+    <div class="dialog-top"><h2 id="libraryTitle">历年题库与论文</h2><button type="button" data-close-dialog>关闭</button></div>
+    <div class="kb-search">
+      <input id="kbQuery" type="search" aria-label="搜索题目、方法或队号" placeholder="题目、方法、队号">
+      <select id="kbYear" aria-label="年份"><option value="">全部年份</option></select>
+      <select id="kbMode" aria-label="筛选"><option value="">全部资料</option><option value="verified">已核验 O 奖</option><option value="related">当前题目相关</option></select>
+    </div>
+    <div id="kbPicked" class="kb-picked" hidden></div>
+    <div id="kbGenBox" class="kb-gen-box" hidden></div>
+    <p id="kbCount" aria-live="polite"></p>
+    <div id="kbRows"></div>
+  </dialog>
+
+  <!-- 团队分工 -->
+  <dialog id="teamDialog" class="studio-dialog dark-dialog team-dialog" aria-labelledby="teamDialogTitle">
+    <div class="dialog-top"><h2 id="teamDialogTitle">团队分工</h2><button type="button" data-close-dialog>关闭</button></div>
+    <div id="teamDialogBody"></div>
+  </dialog>
+  <dialog id="exportDialog" class="studio-dialog export-dialog" aria-labelledby="exportTitle">
+    <div class="export-head">
+      <span class="export-mark" aria-hidden="true">PDF</span>
+      <div class="export-heading">
+        <p class="kicker">EXPORT MANUSCRIPT</p>
+        <h2 id="exportTitle">导出 PDF</h2>
+        <p>通过浏览器打印生成矢量 PDF，公式、图表与文字保持清晰。</p>
+      </div>
+      <button type="button" class="icon-btn paper" data-close-dialog aria-label="关闭导出窗口">×</button>
+    </div>
+
+    <div class="export-grid">
+      <fieldset class="export-field">
+        <legend>纸张尺寸</legend>
+        <div class="seg-grid">
+          <label class="seg-option">
+            <input type="radio" name="paperSize" value="letter" checked>
+            <span><b>Letter</b><small>8.5 × 11 in · 默认</small></span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="paperSize" value="a4">
+            <span><b>A4</b><small>210 × 297 mm</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="export-field">
+        <legend>正文字号</legend>
+        <div class="seg-grid seg-three">
+          <label class="seg-option">
+            <input type="radio" name="paperFont" value="compact">
+            <span><b>紧凑</b><small>14 px</small></span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="paperFont" value="standard" checked>
+            <span><b>标准</b><small>15.5 px</small></span>
+          </label>
+          <label class="seg-option">
+            <input type="radio" name="paperFont" value="relaxed">
+            <span><b>舒展</b><small>17 px</small></span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="export-stats" id="exportStats"></div>
+
+    <div class="export-note">
+      <span class="note-mark" aria-hidden="true">!</span>
+      <p>点击「打开打印窗口」后，在系统对话框里选择 <b>另存为 PDF</b>。建议关闭浏览器的「页眉和页脚」，边距保持默认；摘要会自动单独起页。</p>
+    </div>
+
+    <div class="export-actions">
+      <button type="button" class="btn-paper-outline" id="downloadHtmlBtn">下载 HTML 副本</button>
+      <div class="export-actions-right">
+        <button type="button" class="btn-paper-outline" data-close-dialog>取消</button>
+        <button type="button" class="btn-paper-ink" id="printPaperBtn">打开打印窗口 →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
