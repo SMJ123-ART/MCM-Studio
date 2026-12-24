@@ -132,6 +132,9 @@ class TeamTests(unittest.TestCase):
         self.api(self.peer, team, "connections",
                  {"action": "apply", "all": True, "role": "executor", "provider": "deepseek",
                   "key": "k", "model": "m", "version": conn["version"]}, 403)
+        self.api(self.peer, team, "connections",
+                 {"action": "connect", "scope": "missing", "role": "executor", "provider": "deepseek",
+                  "key": "k", "version": conn["version"]}, 403)
         self.api(self.peer, team, "connections", {"action": "clear", "version": conn["version"]}, 403)
         cleared = self.api(self.peer, team, "connections",
                            {"action": "clear", "role": "executor", "version": conn["version"]})

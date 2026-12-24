@@ -96,6 +96,7 @@ class Connections:
                 else:
                     roles[role] = dict(configured=False, provider="", providerLabel="", model="", base="")
             return dict(ok=True, version=self.version, roles=roles,
+                        defaults={p: cfg["default_model"] for p, cfg in PROVIDERS.items()},
                         usage={r: totals.copy() for r, totals in self.stats.items()})
 
     def invoke(self, role, provider, connection, prompt, context, usage):
@@ -146,8 +147,15 @@ class Connections:
                 return self.status()
             if provider not in ENDPOINTS:
                 raise Failure(400, "请选择服务商")
-            if action in ("test", "apply") and role not in AGENT_ROLES:
+            if action in ("test", "apply", "connect") and role not in AGENT_ROLES:
                 raise Failure(400, "请选择智能体角色")
+            if action == "connect":
+                scope = body.get("scope", "role")
+                if scope not in ("role", "missing"):
+                    raise Failure(400, "请选择配置范围")
+                targets = [r for r in AGENT_ROLES if r not in self.roles] if scope == "missing" else [role]
+                if not targets:
+                    raise Failure(409, "所有角色都已配置，请选择要修改的角色")
             base = normalize_base(body.get("base", ""))
             key = body.get("key", "").strip()
             if key:
@@ -158,12 +166,14 @@ class Connections:
                     raise Failure(400, "请粘贴完整密钥，不能使用带省略号或星号的脱敏值")
             else:
                 previous = self.roles.get(role) if role in AGENT_ROLES else None
-                if previous and previous["provider"] == provider:
+                if previous and previous["provider"] == provider and previous["base"] == base:
                     key = previous["key"]
             if not re.fullmatch(r"[!-~]{1,1024}", key):
                 raise Failure(400, "请填写有效的 API Key，不含空格或换行")
-            if action in ("test", "apply"):
+            if action in ("test", "apply", "connect"):
                 model = body.get("model", "").strip()
+                if action == "connect" and not model and not base:
+                    model = PROVIDERS[provider]["default_model"]
                 if not re.fullmatch(r"[a-zA-Z0-9._-]{1,100}", model):
                     raise Failure(400, "请选择或输入有效的模型 ID")
                 signature = (provider, model, sha256(key.encode()).digest(), base)
@@ -178,7 +188,7 @@ class Connections:
                     return self.status()
         if action in ("balance", "models"):
             return lookup(provider, key, action == "balance", base)
-        if action != "test":
+        if action not in ("test", "connect"):
             raise Failure(400, "未知设置操作")
         usage = {}
         result = self.invoke(role, provider, (model, key, base), 'Return exactly {"suggestion":"ok"}.', "ping", usage)
@@ -187,5 +197,11 @@ class Connections:
         with self.lock:
             if self.version != body["version"]:
                 raise Failure(409, "配置已变更，请重新打开设置")
+            if action == "connect":
+                for target in targets:
+                    self.roles[target] = dict(provider=provider, model=model, key=key, base=base)
+                self.version = uuid.uuid4().hex
+                self.verified = None
+                return dict(self.status(), test=usage, connected=targets)
             self.verified = signature
             return dict(self.status(), test=usage)

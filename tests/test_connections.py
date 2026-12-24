@@ -84,6 +84,46 @@ class ConnectionTests(unittest.TestCase):
         with self.assertRaises(Failure):
             self.send("apply", "unavailable")
 
+    @patch("tribody.connections.ask", return_value={"suggestion": "ok"})
+    def test_quick_connect_uses_default_and_only_fills_missing_roles(self, ask):
+        previous = self.send("connect", model="existing", key="existing-key", provider="kimi")
+        fresh = self.send("connect", model="", role="executor", scope="missing")
+        self.assertEqual(fresh["connected"], ["executor", "coder", "advisor"])
+        self.assertEqual(fresh["roles"]["hub"], previous["roles"]["hub"])
+        self.assertEqual(fresh["roles"]["coder"]["model"], fresh["defaults"]["deepseek"])
+        self.assertEqual(ask.call_count, 2)
+        self.assertNotIn("sample-key", json.dumps(fresh))
+        with self.assertRaisesRegex(Failure, "所有角色都已配置"):
+            self.send("connect", role="executor", scope="missing")
+
+    @patch("tribody.connections.ask", return_value={"suggestion": "ok"})
+    def test_quick_connect_can_reuse_an_existing_key_at_the_same_endpoint(self, ask):
+        self.send("connect", model="existing", key="existing-key")
+        filled = self.send("connect", model="existing", key="", scope="missing")
+        self.assertEqual(ask.call_args.kwargs["connection"], ("existing", "existing-key", ""))
+        self.assertTrue(all(v["configured"] for v in filled["roles"].values()))
+        with patch("tribody.connections.normalize_base", return_value="https://relay.example/v1"):
+            with self.assertRaisesRegex(Failure, "API Key"):
+                self.send("connect", model="existing", key="", base="https://relay.example/v1")
+        self.assertEqual(ask.call_count, 2)
+
+    @patch("tribody.connections.ask", return_value={"suggestion": "no"})
+    def test_quick_connect_does_not_save_on_failure_or_concurrent_change(self, ask):
+        version = self.links.version
+        with self.assertRaisesRegex(Failure, "返回 JSON"):
+            self.send("connect", model="", scope="missing")
+        self.assertEqual(self.links.version, version)
+        self.assertFalse(self.links.roles)
+
+        def change_during_test(*args, **kwargs):
+            self.send("clear", role=None)
+            return {"suggestion": "ok"}
+
+        ask.side_effect = change_during_test
+        with self.assertRaisesRegex(Failure, "配置已变更"):
+            self.send("connect", model="", scope="missing")
+        self.assertFalse(self.links.roles)
+
     @patch("urllib.request.urlopen")
     def test_quota_and_models(self, get):
         get.return_value = io.BytesIO(b'{"balance_infos":[{"currency":"CNY","total_balance":"2.00"}],"is_available":true}')

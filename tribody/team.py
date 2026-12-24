@@ -444,6 +444,8 @@ def create_app(root, *, local=False):
                 action,target=body.get("action"),body.get("role")
                 if action=="apply" and body.get("all"):
                     raise Failure(403,"只有团队创建者可以应用到全部四个角色")
+                if action=="connect" and body.get("scope")=="missing":
+                    raise Failure(403,"只有团队创建者可以补齐全部角色的 API")
                 if action=="clear" and target not in AGENT_ROLES:
                     raise Failure(403,"只有团队创建者可以清除全部密钥")
                 if target not in AGENT_ROLES:

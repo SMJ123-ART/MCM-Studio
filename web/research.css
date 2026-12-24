@@ -430,6 +430,25 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 .comparisonDetails>summary{color:#c5daf1;font-weight:600}.comparisonDetails[open]>summary{margin-bottom:12px}
 #desk .equation{display:block;align-content:center;line-height:1.65}
 .equation sub,.equation sup{font-size:.74em}
+.connectionForm{display:grid;gap:12px}
+#apiSummary{font-size:14px;color:#bacbe0}
+#apiPanel .apiCredentials label{display:grid;align-content:start;font-weight:600;color:#e2eaf8}
+#apiPanel #providerHelp{margin-top:-8px}
+#apiPanel details{padding:11px 13px;background:#121a26;border:1px solid #29384d;border-radius:10px}
+#apiPanel details summary,.solveAlternatives>summary,#sitingDemo>summary{font-weight:600;color:#c3d8f5;min-height:24px}
+#apiPanel details[open] summary{margin-bottom:8px}
+#apiBalance{display:block}
+.connectionRoles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.connectionRoles .rb{display:grid;justify-content:start;text-align:left;gap:1px;margin:0}
+#apiPanel .connectionRoles small{font-size:11px}
+.connectionActions{border-top:1px solid #2a374b;padding-top:12px}
+#desk .solveRecommendation{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;white-space:normal}
+#desk .solveRecommendation h3{margin:0 0 2px;color:#eef6ff}
+.solveAlternatives{border-top:1px solid #2a374b;padding:9px 0}
+.solveAlternatives[open]>summary{margin-bottom:9px}
+.stageExtras{text-align:right;margin:-4px 0 8px}
+#sitingDemo{scroll-margin-top:135px}
+#sitingDemo[open] .tradeoff{margin-top:16px}
 .planGrid{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
 #desk[data-page="review"] .workGrid{grid-template-columns:minmax(0,1fr)}
 #desk[data-page="review"] .roleTracks{grid-template-columns:repeat(4,minmax(0,1fr))}
