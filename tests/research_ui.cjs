@@ -7,8 +7,10 @@ require('../web/studio-data.js');
 const src=fs.readFileSync('web/research.js','utf8');
 const test=async()=>{
  E=v=>String(v??'');draw=go=toast=()=>{};
+ crew=roles.map((id,i)=>({id,accent:['#8fd','#c9f','#fd9','#9cf'][i]}));
  for(const seed of seeds){
   p={key:id(),qs:[question('一'),question('二')],seed,paper:chapters.map(()=>''),history:[],links:[],checks:[]};
+  book.projects=[p];
   q=p.qs[0];q.model.why='手写';
   for(view of routes){
    session().open=true;
@@ -33,6 +35,7 @@ const test=async()=>{
  }
  const seed=seeds.find(s=>s.id==='C');
  p={key:id(),seed,brief:seed.sub,qs:tasks.C.map(t=>question(t,'C')),history:[],paper:chapters.map(()=>''),links:[],checks:[]};
+ book.projects=[p];
  const order=[p.qs[2],p.qs[0],p.qs[1]];
  p.qs=order;
  p.qs[1].target='列出主要指标和对比结果，说明判断依据与适用范围。';
@@ -76,16 +79,26 @@ const test=async()=>{
  assert.match(traced,/请先按当前条件完成实验核验/);
  assert.doesNotMatch(traced,/更新引用为最新/);
  assert.equal(p.paper[0],'人工写的摘要，平均等待时间下降 18%。');
+ book.events=[{pid:'other-project',text:'other project event',role:1,external:true,tokens:998},{pid:p.key,text:'当前项目记录',role:1,external:true,tokens:42}];
+ assert.match(collaborationBoard(),/当前项目记录/);
+ assert.doesNotMatch(collaborationBoard(),/998|other project event|运行中/);
+ assert.equal(cost([{external:true}]),'1 次调用 · 用量未返回');
+ assert.match(cost([{external:true,tokens:20},{external:true}]),/20 tokens（部分未返回）/);
+ view='method';
  cloud=true;
  api={request:async(path,body)=>{
   assert.equal(body.stage,'method');
   assert.equal(JSON.parse(body.context).ask,'生成建模方案');
+  assert.match(collaborationBoard(),/运行中/);
+  assert.match(collaborationBoard(),/分析协作讨论/);
   return {text:'模拟回复',draft:{name:'建议模型'},usage:{tokens:30}}
  }};
  session().input='生成建模方案';await sendPair();
  assert.equal(currentTurn().draft.name,'建议模型');
  assert.equal(currentTurn().tokens,30);
  assert.equal(q.model.name,undefined);
- console.log('PASS: six topics, four stages, versions, C task routing, weight ranges, citation provenance, API mock')
+ assert.doesNotMatch(collaborationBoard(),/运行中/);
+ assert.match(collaborationBoard(),/30 tokens/);
+ console.log('PASS: workflow, C plans, weight ranges, citations, version restore and scoped collaboration activity')
 };
 assert.ok(src.includes('return app'));eval(src.replace('return app','return ('+test.toString()+')()'));

@@ -382,3 +382,67 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
  .fairRank li{grid-template-columns:22px minmax(70px,auto) 1fr 42px}
  .fairRank small{grid-column:2/-1}
 }
+
+.workGrid,.welcomeGrid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:start}
+.welcomeGrid{max-width:1050px;margin:clamp(24px,6vw,80px) auto 0;grid-template-columns:minmax(0,1fr) minmax(240px,.58fr)}
+.workMain,.collabBoard{min-width:0}
+.welcomeMain,.workHero{background:radial-gradient(ellipse at top left,#20332d,#131c26 54%,#0d121a);padding:clamp(20px,3.2vw,44px)}
+.welcomeMain .rf{margin-top:24px}.welcomeMain textarea{margin-bottom:12px}
+.welcomeGuide ol{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:17px}
+.welcomeGuide li{display:grid;border-left:2px solid var(--stage);padding-left:14px}
+.heroNext{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #33413f;margin-top:18px;padding-top:18px}
+.heroNext b{color:var(--lime);font-size:17px}.heroNext p{color:#d3deed}
+.questionLabel{color:#b6c3d7;font-size:13px;margin-left:6px}
+.tools .collabJump{display:none}
+#desk[data-page="review"] .collabJump{display:inline-flex}
+#collaboration{scroll-margin-top:135px}
+.questionRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #2b3547}
+.questionRow strong{margin-left:10px}.questionRow b{color:#c0e78f}.questionRow small{display:block;margin:4px 0}
+.questionRow>span{color:#aebed5;font-size:13px}.questionRow>span.done{color:#c0e78f}
+.stepCue{justify-content:space-between;flex-wrap:wrap}.stepCue>div{flex:1 1 215px}
+#desk .stepCue p{color:#cbd7ea;font-size:14px;margin-top:2px}
+
+#desk .collabPanel{background:#101721;border-color:#29364a;padding:16px}
+#desk .collabPanel h2{font-size:17px}.liveState{color:#aadfc8;background:#142820;border:1px solid #335344;border-radius:20px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.roleTracks{list-style:none;display:grid;gap:7px;margin:0;padding:0}
+.roleTrack{position:relative;padding:8px 9px;border:1px solid #2a364a;border-left:3px solid color-mix(in srgb,var(--t) 55%,#2a364a);border-radius:9px;background:#101823}
+.roleTrack.current,.roleTrack.running{border-left-color:var(--t);background:color-mix(in srgb,var(--t) 8%,#101823)}
+.roleTrack.running{outline:1px solid var(--t)}
+.roleTrackHead,.roleTrackMeta{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.roleTrackHead b{font-size:14px}.roleTrackHead span{color:#b4c4d9;font-size:12px}
+.roleTrack.running .roleTrackHead span,.roleTrack.current .roleTrackHead span{color:var(--t)}
+.roleTrack p,.roleTrackMeta{font-size:12px;color:#bcc9dd}.roleTrack .rmeter{margin:5px 0}
+.roleTrackMeta strong{font:600 12px var(--font-mono);color:var(--t)}
+#desk .roleTrack>small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.collabHistory{border-top:1px solid #2a364a;margin-top:12px;padding-top:8px}
+#desk .collabHistory h3{font-size:14px;margin:0}.collabHistory .rb{padding:3px 4px;font-size:12px}
+.collabHistory .events{font-size:12px}.collabHistory .events>div{padding:5px 0 5px 14px}
+.collabHistory .events>div:before{top:11px;width:7px;height:7px;left:-4px}
+.collabHistory .events b{margin-right:5px}#desk .collabHistory .events small{float:none;display:block;margin:0;font-size:11px}
+.collabHistory .events .rtag{display:inline-block;font-size:11px;padding:1px 5px;margin-left:4px}
+.versionList .item small{display:block}
+
+#desk .planLead .rline:first-child>div{display:block;flex:1 1 230px}
+.planPreference{justify-content:flex-start;margin-top:10px}.planPreference .rb{margin:0}
+#desk .proposalCard{gap:9px}.proposalCard .planScores{display:grid;gap:5px;padding:8px 0}
+.planScores>div{display:grid;grid-template-columns:5.2em minmax(0,1fr) 24px;align-items:center;gap:8px;color:#c5d1e4;font-size:12px}
+.planScores .rmeter{--t:#a2c58d}.planScores b{text-align:right}
+.comparisonDetails>summary{color:#c5daf1;font-weight:600}.comparisonDetails[open]>summary{margin-bottom:12px}
+#desk .equation{display:block;align-content:center;line-height:1.65}
+.equation sub,.equation sup{font-size:.74em}
+.planGrid{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
+#desk[data-page="review"] .workGrid{grid-template-columns:minmax(0,1fr)}
+#desk[data-page="review"] .roleTracks{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1080px){
+ .workGrid{grid-template-columns:minmax(0,1fr)}
+ .tools .collabJump{display:inline-flex}
+ .roleTracks{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:690px){
+ .welcomeGrid{grid-template-columns:minmax(0,1fr);margin-top:18px;gap:0}
+ .workGrid{gap:12px}
+ #desk .roleTracks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .questionRow{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .questionRow>div{grid-column:1/-1}.questionLabel{display:none}
+ #trace button span{text-align:center;white-space:normal}
+}

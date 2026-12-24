@@ -3184,6 +3184,70 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
  .fairRank li{grid-template-columns:22px minmax(70px,auto) 1fr 42px}
  .fairRank small{grid-column:2/-1}
 }
+
+.workGrid,.welcomeGrid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:start}
+.welcomeGrid{max-width:1050px;margin:clamp(24px,6vw,80px) auto 0;grid-template-columns:minmax(0,1fr) minmax(240px,.58fr)}
+.workMain,.collabBoard{min-width:0}
+.welcomeMain,.workHero{background:radial-gradient(ellipse at top left,#20332d,#131c26 54%,#0d121a);padding:clamp(20px,3.2vw,44px)}
+.welcomeMain .rf{margin-top:24px}.welcomeMain textarea{margin-bottom:12px}
+.welcomeGuide ol{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:17px}
+.welcomeGuide li{display:grid;border-left:2px solid var(--stage);padding-left:14px}
+.heroNext{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #33413f;margin-top:18px;padding-top:18px}
+.heroNext b{color:var(--lime);font-size:17px}.heroNext p{color:#d3deed}
+.questionLabel{color:#b6c3d7;font-size:13px;margin-left:6px}
+.tools .collabJump{display:none}
+#desk[data-page="review"] .collabJump{display:inline-flex}
+#collaboration{scroll-margin-top:135px}
+.questionRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #2b3547}
+.questionRow strong{margin-left:10px}.questionRow b{color:#c0e78f}.questionRow small{display:block;margin:4px 0}
+.questionRow>span{color:#aebed5;font-size:13px}.questionRow>span.done{color:#c0e78f}
+.stepCue{justify-content:space-between;flex-wrap:wrap}.stepCue>div{flex:1 1 215px}
+#desk .stepCue p{color:#cbd7ea;font-size:14px;margin-top:2px}
+
+#desk .collabPanel{background:#101721;border-color:#29364a;padding:16px}
+#desk .collabPanel h2{font-size:17px}.liveState{color:#aadfc8;background:#142820;border:1px solid #335344;border-radius:20px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.roleTracks{list-style:none;display:grid;gap:7px;margin:0;padding:0}
+.roleTrack{position:relative;padding:8px 9px;border:1px solid #2a364a;border-left:3px solid color-mix(in srgb,var(--t) 55%,#2a364a);border-radius:9px;background:#101823}
+.roleTrack.current,.roleTrack.running{border-left-color:var(--t);background:color-mix(in srgb,var(--t) 8%,#101823)}
+.roleTrack.running{outline:1px solid var(--t)}
+.roleTrackHead,.roleTrackMeta{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.roleTrackHead b{font-size:14px}.roleTrackHead span{color:#b4c4d9;font-size:12px}
+.roleTrack.running .roleTrackHead span,.roleTrack.current .roleTrackHead span{color:var(--t)}
+.roleTrack p,.roleTrackMeta{font-size:12px;color:#bcc9dd}.roleTrack .rmeter{margin:5px 0}
+.roleTrackMeta strong{font:600 12px var(--font-mono);color:var(--t)}
+#desk .roleTrack>small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.collabHistory{border-top:1px solid #2a364a;margin-top:12px;padding-top:8px}
+#desk .collabHistory h3{font-size:14px;margin:0}.collabHistory .rb{padding:3px 4px;font-size:12px}
+.collabHistory .events{font-size:12px}.collabHistory .events>div{padding:5px 0 5px 14px}
+.collabHistory .events>div:before{top:11px;width:7px;height:7px;left:-4px}
+.collabHistory .events b{margin-right:5px}#desk .collabHistory .events small{float:none;display:block;margin:0;font-size:11px}
+.collabHistory .events .rtag{display:inline-block;font-size:11px;padding:1px 5px;margin-left:4px}
+.versionList .item small{display:block}
+
+#desk .planLead .rline:first-child>div{display:block;flex:1 1 230px}
+.planPreference{justify-content:flex-start;margin-top:10px}.planPreference .rb{margin:0}
+#desk .proposalCard{gap:9px}.proposalCard .planScores{display:grid;gap:5px;padding:8px 0}
+.planScores>div{display:grid;grid-template-columns:5.2em minmax(0,1fr) 24px;align-items:center;gap:8px;color:#c5d1e4;font-size:12px}
+.planScores .rmeter{--t:#a2c58d}.planScores b{text-align:right}
+.comparisonDetails>summary{color:#c5daf1;font-weight:600}.comparisonDetails[open]>summary{margin-bottom:12px}
+#desk .equation{display:block;align-content:center;line-height:1.65}
+.equation sub,.equation sup{font-size:.74em}
+.planGrid{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
+#desk[data-page="review"] .workGrid{grid-template-columns:minmax(0,1fr)}
+#desk[data-page="review"] .roleTracks{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1080px){
+ .workGrid{grid-template-columns:minmax(0,1fr)}
+ .tools .collabJump{display:inline-flex}
+ .roleTracks{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:690px){
+ .welcomeGrid{grid-template-columns:minmax(0,1fr);margin-top:18px;gap:0}
+ .workGrid{gap:12px}
+ #desk .roleTracks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .questionRow{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .questionRow>div{grid-column:1/-1}.questionLabel{display:none}
+ #trace button span{text-align:center;white-space:normal}
+}
 </style></head>
 <body data-view="model" data-task="hub">
   <a class="skip-link" href="#modelView">跳到建模工作区</a>
@@ -4165,6 +4229,7 @@ window.Research=(()=>{
 const $=s=>document.querySelector(s),desk=$('#desk'),modal=$('#sheetDialog'),seeds=window.TriBodyMCMData.PROBLEMS;
 const steps=['定题与拆题','比较与建模','求解与验证','论文与审稿'],routes=['topic','method','build','review'];
 const roles=['hub','executor','coder','advisor'],names=['选题拆题官','建模师','程序员','审稿官'];
+const stageOutput=['任务清单与交付物','模型、公式与验证计划','求解结果与核验记录','论文草稿与提交检查'];
 const chapters=['Summary Sheet','Introduction','Assumptions & Notation','Data & Preparation','Model Development','Results','Sensitivity & Validation','Strengths & Limitations','Conclusion','References','Memo / Supplement','AI Use Report'];
 const prompts=['问题、方法、核心数字与适用范围','用自己的话重述每项交付要求','假设的依据、变量定义与单位','数据来源、时间范围、清洗和缺失处理','按子问题写出模型、推导与求解过程','报告数值、图表并解释现实意义','比较基线，说明参数变化如何影响结论','说明偏差来源和失效条件','逐问回答并给出可执行建议','列出文内引用对应的完整出处','按题目要求填写备忘录等附加材料','核对当届规则，记录工具、用途、输入与核查过程'];
 const checks=['逐项回答题面要求，含指定附加材料','复核数据、单位、图表、公式和引用','核对英文、匿名要求、队号与页数','核查 AI 使用说明和提交文件'];
@@ -4364,7 +4429,7 @@ function choose(pk,qk){
  try{sessionStorage.setItem(key,JSON.stringify([p?.key,q?.id]))}catch{}
 }
 function log(role,text,extra={}){
- book.events.unshift({uid:id(),role,text,at:Date.now(),pid:p?.key||'',qid:q?.id,n:getQ()||0,who:team?.me?.name||'我',...extra});mark()
+ book.events.unshift({uid:id(),role,text,at:Date.now(),pid:p?.key||'',qid:q?.id,n:getQ()||0,who:team?.me?.name||'我',...extra});mark();refreshCollaboration()
 }
 
 
@@ -4376,9 +4441,13 @@ function snapshot(label,stage=view){
  mark()
 }
 function restore(i){
- const v=p.history[i],dest=p.qs.find(a=>a.id===v.qid);
- if(!confirm('恢复「'+v.label+'」？当前内容会先存为版本，其他步骤仍会保留。'))return;
- if(dest)q=dest;
+ if(flight)throw Error('请等当前协作完成后再恢复版本');
+ const v=p.history[i];
+ if(!v||!routes.includes(v.stage))throw Error('无法定位这个版本');
+ const dest=p.qs.find(a=>a.id===v.qid);
+ if(!dest&&['method','build'].includes(v.stage))throw Error('原子问题已移除。请先从拆题版本恢复该子问题。');
+ if(!confirm('恢复「'+v.label+'」？当前阶段会先另存为版本。'))return;
+ if(dest)choose(p.key,dest.id);
  snapshot('恢复前的内容',v.stage);
  const d=copy(v.data);
  if(v.stage==='review')Object.assign(p,d);
@@ -4480,26 +4549,26 @@ function stageDraft(){
  $('#sheetDialog [data-do=saveStage]').onclick=()=>saveFile('MCM-progress.txt',text)
 }
 function welcome(){
- return `<article class="crew-board startBoard"><div class="rline"><strong>共享黑板</strong>${btn('api',cloud?'AI 已连接':'配置 AI','plain')}</div>
- <h1>选择或导入赛题</h1><p class="hint">直接选题即可开始。也可以导入或粘贴自己的题面。</p><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴赛题，或描述你要解决的问题、已有数据和限制条件…">${E(intake)}</textarea>
- <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label>${btn('pick','从题库选题','plain')}</div>
- ${btn('begin',intake.trim()?'建立项目，开始拆题 →':'选择题目开始 →','prime')}
- ${btn('projects','打开项目或导入备份','plain')}</article>`
+ return `<section class="welcomeGrid"><article class="rbox welcomeMain"><h1>从一道赛题开始</h1><p class="hint">从练习题开始，或粘贴你们的赛题和限制条件。</p>
+ ${btn('pick','浏览练习题 →','prime')}${btn('library','历年题库','plain')}
+ <label class="rf" for="intake">已有自己的题目？</label><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴题面，或写下你的研究问题…">${E(intake)}</textarea>
+ <div class="rline"><div>${btn('begin',intake.trim()?'建立项目，开始拆题 →':'建立自定义项目')}
+ <label class="rb plain">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label></div>${btn('projects','打开项目或导入备份','plain')}</div></article>
+ <section class="rbox welcomeGuide"><h2>项目流程</h2><ol>${steps.map((step,i)=>`<li style="--stage:${crew[i].accent}"><b>${step}</b><small>${stageOutput[i]}</small></li>`).join('')}</ol></section></section>`
 }
 function cue(){
  if(view==='home'||view==='review')return '';
- const guide=(title,msg,action='')=>'<section class="stepCue"><b>'+E(title)+'</b><span>'+E(msg)+'</span>'+action+'</section>';
+ const guide=(title,msg,action='')=>'<section class="stepCue"><div><b>'+E(title)+'</b><p>'+E(msg)+'</p></div>'+action+'</section>';
  const jump=(label,target)=>btn('jump',label+' →','prime',target);
  if(!p||picking)return guide('选择赛题','点选题目查看任务和难点，确定后用这道题建立项目。',btn('create','选用 '+preview.id+' 题 →','prime'));
  if(view==='topic')return '';
  if(p.confirmed!==digest())return guide('先确认拆题','核对每问的交付要求，避免依据旧题意求解。',nextBtn(0,'核对任务'));
- if(flight)return guide('处理中',flight.text+'，完成后可查看结果。');
+ if(flight?.pid===p.key)return guide('处理中',flight.text+'，完成后可查看结果。');
  const id='Q'+getQ()+' · ';
  if(view==='method'){
  if(locked(q))return guide(id+'模型已确认',q.model.name+'，可继续计算或核验。',nextBtn(2,'进入求解'));
  if(modelOK(q)&&!prerequisite(q))return guide(id+'核对模型','已带入公式、假设和验证计划。确认后进入求解。',jump('查看已选模型','modelEditor'));
- const pack=plansNow();
- return guide(id+'选择模型',!pack.items.length?'本地没有合适方案。连接 AI 生成，或展开下方编辑区。':cloud&&pack.local?'先让 AI 根据本问生成方案，或直接选用下方本地方案。':'比较公式和局限，选用一项即可带入全部模型信息。')
+ return '';
  }
  if(!locked(q))return guide(id+'模型待确认','先选好本问模型，再准备求解条件。',nextBtn(1,'返回建模'));
  if(ready(q)){
@@ -4538,13 +4607,13 @@ async function searchLiterature(useAI){
  try{
  if(useAI){
  if(flight)throw Error('已有模型请求正在进行');
- flight={role:0,text:'整理检索词'};
+ setFlight(0,'整理检索词');
  try{
  const res=await askModel({role:'hub',stage:'keywords',context:JSON.stringify({ask:query,question:a.title,method:a.model.name}).slice(0,4000)},130000);
  log(0,'AI 选词 · '+query,{pid:project.key,qid:a.id,note:res.draft?.query||res.text,external:true,...res.usage});
  if(!visible())return;
  query=res.draft?.query?.trim().slice(0,240)||query;input.value=query;out.textContent='正在检索…'
- }finally{flight=null}
+ }finally{setFlight()}
  }
  let items;
  if(remote)items=(await api.request('literature',{query},20000)).items;
@@ -4574,7 +4643,7 @@ async function writeScript(){
  if(flight)return toast('请等待当前请求结束');
  const a=q,project=p,task=$('#codeTask').value.trim()||'按当前模型解决'+q.title+'，输出结果并执行验证。',data=p.datasets?.[q.data],msg=$('#codeMsg'),prior=$('#pyText')?.value;
 
- msg.textContent='正在生成脚本…';flight={role:2,text:'生成 Python'};
+ msg.textContent='正在生成脚本…';setFlight(2,'生成 Python');
  try{
  const context=JSON.stringify({ask:task.slice(0,1300),question:q.title.slice(0,400),model:JSON.stringify(q.model).slice(0,1900),columns:data&&parse(data.text)[0].slice(0,60),parameters:nonTable(q)?pathInputs[solutionMode(q)].map(k=>shortText(q[k],300)):[q.xExpr||q.x,q.yExpr||q.y,q.delta,q.weight,q.dx,q.dy],previous:prior?.slice(0,4800)});
  const r=await askModel({stage:'coding',role:'coder',context},130000);
@@ -4584,55 +4653,68 @@ async function writeScript(){
  a.script={task,code:r.draft.code,note:'生成时已通过语法检查。'+r.text};mark();
  if(q===a&&modal.open&&msg===$('#codeMsg'))scriptDialog();else toast('脚本已保存到对应子问题')
  }catch(e){msg.textContent=e.message;toast(e.message)}
- finally{flight=null}
+ finally{setFlight()}
 }
 
 function top(){
- const pr=progress(),active=view==='home'?(flight?.role??next()):routes.indexOf(view);
- return `<nav id="trace" aria-label="建模流程">${steps.map((v,i)=>`<button style="--t:${crew[i].accent}" class="${i===active?'here':''}" data-do="step" data-val="${i}"><b>0${i+1}</b>${v}<small>${pr[i]===100?'✓':pr[i]+'%'}</small>${meter(pr[i])}</button>`).join('')}</nav>`
+ if(!p||picking)return '';
+ const pr=progress(),active=view==='home'?next():routes.indexOf(view);
+ return `<nav id="trace" aria-label="建模流程">${steps.map((v,i)=>`<button type="button" style="--t:${crew[i].accent}" class="${i===active?'here':''}" ${i===active?'aria-current="step"':''} data-do="step" data-val="${i}"><b>0${i+1}</b><span>${v}</span><small>${pr[i]===100?'已完成':pr[i]+'%'}</small>${meter(pr[i])}</button>`).join('')}</nav>`
 }
 function nav(){
  if(!p&&view==='home')return '';
- return `<div class="rline tools"><div>${btn('home','⌂　总览',view==='home'?'on':'')}${btn('projects',E(p?p.seed.id+' · '+p.seed.title:'项目管理')+'　⌄')}${p&&view!=='topic'?`<select id="switchQ" aria-label="切换子问题">${options(p.qs.map((a,i)=>'Q'+(i+1)+' · '+(a.title||'待命名')),getQ()-1)}</select>`:''}</div><div><span id="saveNote">${E(status)}</span>${(p&&view!=='topic'?btn('literature','查论文'+(p.sources?.length?' · '+p.sources.length:'')):'')+btn('history','版本与记录')}${btn('coach',flight?'协作中…':'协作助手','ai')}</div></div>`
+ return `<div class="rline tools"><div>${btn('home','项目总览',view==='home'?'on':'plain')}${btn('projects',E(p?p.seed.id+' · '+p.seed.title:'项目管理')+'　⌄')}${p&&!['home','topic'].includes(view)?`<label for="switchQ" class="questionLabel">当前子问题</label><select id="switchQ" aria-label="切换子问题">${options(p.qs.map((a,i)=>'Q'+(i+1)+' · '+(a.title||'待命名')),getQ()-1)}</select>`:''}</div><div><span id="saveNote">${E(status)}</span>${p&&!picking?btn('jump','协作进度','plain collabJump','collaboration'):''}${p&&!picking&&view!=='home'?btn('coach','打开协作讨论','ai'):''}${p&&!['topic','home'].includes(view)?btn('literature','查论文'+(p.sources?.length?' · '+p.sources.length:''),'plain'):''}</div></div>`
 }
 function draw(){
  const paper=view==='review';document.title=(view==='home'?'项目总览':steps[routes.indexOf(view)])+' · MCM Studio';
  $('#viewSwitch').dataset.active=paper?'paper':'model';
  document.querySelectorAll('[data-view-btn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewBtn===$('#viewSwitch').dataset.active)));
  desk.dataset.page=view;
- desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+((view==='topic'&&p&&!picking?'':cue()+(view==='review'?'':panel()))+({home,topic,method,build,review}[view])())+`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
+ const content=`<div class="workMain">${cue()}<div id="discussion">${p&&!picking&&view!=='home'&&session().open?panel():''}</div>${({home,topic,method,build,review}[view])()}</div>`;
+ desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+(p&&!picking?`<div class="workGrid">${content}${collaborationBoard()}</div>`:content)+`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
 }
 
 
 function cost(events){
  const ext=events.filter(e=>e.external);
- return (ext.length?ext.length+' 次 · ':'')+ext.reduce((a,e)=>a+(Number(e.tokens)||0),0)+' tokens'+(ext.some(e=>e.tokens==null)?' + 未返回用量':'')
+ if(!ext.length)return '无 API 调用';
+ const reported=ext.filter(e=>e.tokens!=null);
+ return ext.length+' 次调用 · '+(reported.length?reported.reduce((a,e)=>a+(Number(e.tokens)||0),0).toLocaleString('zh-CN')+' tokens':'用量未返回')+(reported.length>0&&reported.length<ext.length?'（部分未返回）':'')
 }
 function timeline(events){
  return `<div class="events">${events.map(e=>`<div style="--t:${crew[e.role]?.accent||'#fff'}"><small>${time(e.at)}　·　Q${E(e.n)}　${E(e.who)}</small><b>${names[e.role]||'队员'}</b><span>${E(e.text)}</span>${e.external?tag(E(e.model)+' · '+cost([e])):''}${e.note?`<details><summary>查看建议</summary>${E(e.note)}</details>`:''}</div>`).join('')||tip('选定题目后，关键操作和协作建议会按时间记录在这里。')}</div>`
 }
+function setFlight(role,text){
+ flight=role==null?null:{role,text,pid:p?.key,qid:q?.id,n:getQ()};
+ refreshCollaboration();
+}
+function collaborationBoard(){
+ const pr=progress(),active=flight?.pid===p.key?flight:null;
+ const events=book.events.filter(e=>e.pid===p.key);
+ const rolesHTML=names.map((name,i)=>{
+ const running=active?.role===i,here=i===routes.indexOf(view)||(view==='home'&&i===next()),done=pr[i]===100;
+ const ev=events.filter(e=>e.role===i),last=ev[0];
+ const state=running?'运行中':done?'已完成':here?'当前阶段':pr[i]?'待继续':'待开始';
+ const task=running?`${active.n?'Q'+active.n+' · ':''}${active.text}`:stageOutput[i];
+ const owner=team?.members.filter(m=>m.roles.includes(roles[i])).map(m=>m.name).join('、');
+ return `<li class="roleTrack ${running?'running':here?'current':''}" style="--t:${crew[i].accent}"><div class="roleTrackHead"><b>${name}</b><span>${state}</span></div>
+ <p>${E(task)}</p>${meter(pr[i])}<div class="roleTrackMeta"><span>${E(cost(ev))}</span><strong>${pr[i]}%</strong></div>
+ ${owner?`<small>协作成员 · ${E(owner)}</small>`:''}${last?`<small title="${E(last.text)}">最近 · ${E(last.text)}</small>`:''}</li>`;
+ }).join('');
+ return `<aside id="collaboration" class="collabBoard" aria-label="智能体协作">
+ <section class="rbox collabPanel"><div class="rline"><h2>智能体协作</h2><span class="liveState" role="status">${active?'正在运行':cloud?'API 可用':'本地模式'}</span></div>
+ <ol class="roleTracks">${rolesHTML}</ol><div class="collabHistory"><div class="rline"><h3>最近活动</h3>${btn('history','记录与版本','plain')}</div>${timeline(events.slice(0,2))}</div></section></aside>`
+}
+function refreshCollaboration(){const el=$('#collaboration');if(el&&p&&!picking)el.outerHTML=collaborationBoard()}
 function home(){
- const pr=progress(),focus=flight?.role??next(),events=projectEvents(),done=pr.every(n=>n===100);
- const activeQ=p&&(focus===1?p.qs.find(a=>!locked(a)):focus===2?p.qs.find(a=>!ready(a)):null)||q;
- const todo=['阅读赛题，明确每一问需要交付什么。','比较候选方案，选用后核对自动填入的公式和假设。','按模型选择推导、代入、仿真或数据分析，核对结果。','生成初稿，逐章修改，核对后导出。'];
- const node=i=>{
- const a=crew[i],active=focus===i&&(!done||!!flight),ev=events.filter(e=>e.role===i);
- const owners=team?.members.filter(m=>m.roles.includes(a.id)).map(m=>m.name).join('、');
- return `<button class="crew-node ${active?'current':''}" data-agent-role="${a.id}" data-do="step" data-val="${i}" style="--accent:${a.accent};--p:${pr[i]}">
- <span class="crew-orb"><span class="crew-orb-core">${h.agentGlyph(a.id)}</span></span><span class="crew-plate">
- <span class="rline"><strong>${names[i]}</strong><small>0${i+1}</small></span>
- <span class="crew-task">${steps[i]}　·　${flight?.role===i?'分析中':pr[i]===100?'已完成':active?'当前任务':pr[i]?'待继续':'待命'}</span>
- ${meter(pr[i])}<span class="rline"><small>${E(!p?['明确要回答的问题','找到计算规律','计算并比较误差','检查结论依据'][i]:(owners?owners+' · ':'')+cost(ev))}</small><b>${pr[i]}%</b></span></span></button>`};
- return `<section class="crew-stage">${h.crewStreams()}<div class="crew-col crew-col-left">${node(0)+node(2)}</div>
- ${!p?welcome():`<article class="crew-board"><div class="rline"><strong>共享黑板</strong>${tag(done?'已核对':flight?'正在协作':'第 0'+(focus+1)+' 步','good')}</div>
- <h1>${done?'论文已核对':p?E(p.seed.title):'从选题开始'}</h1>
- <div class="focusPanel"><small>当前重点 · 0${focus+1} ${steps[focus]} · ${names[focus]}</small><strong>${flight?'协作进行中':pr[focus]===100?'本步已完成':pr[focus]?'继续当前步骤':'从这里开始'}</strong><p>${E(flight?flight.text:todo[focus])}</p></div>
- <div class="bnote">${flight&&events[0]?.note?E(events[0].note.slice(0,110)):p?`<b>Q${p.qs.indexOf(activeQ)+1}　${E(activeQ.title)}</b><br>${E(activeQ.model.name||'尚未选定模型')} · ${activeQ.runs.length} 次实验`:'6 道练习题　/　54 道历年题<br>也可导入自己的赛题，和队友一起拆题。'}</div>
- ${flight?tag('正在处理 · '+names[flight.role],'good'):nextBtn(next(),done?'检查与导出':p?'继续'+steps[next()]:'进入选题雷达')}
- <div class="rline"><small>已完成 ${pr.filter(v=>v===100).length} / 4 步</small>${btn('custom','＋ 新项目','ai')+btn('library','历年题库 ↗','plain')}</div></article>`}
- <div class="crew-col crew-col-right">${node(1)+node(3)}</div></section>
- ${!p?'<div class="startFoot">确定研究问题　→　查文献、推公式　→　编程验证　→　撰写与审稿</div>':box('协作时间轴 · 谁在做什么',timeline(events.slice(0,5)),`<div>${tag(cost(events))}${btn('history','全部记录与版本 →')}</div>`)}
- ${p?box('子问题进度',p.qs.map((a,i)=>`<div class="rline item">${btn('openQ','Q'+(i+1)+'　'+E(a.title),'plain',i)}${tag(E(a.owner||'未分工')+' · '+(ready(a)?'已核验':!fresh(a)&&a.run?'结果待更新':locked(a)?'模型已确认':'待建模'))}</div>`).join('')):''}`
+ if(!p)return welcome();
+ const pr=progress(),focus=next(),done=pr.every(n=>n===100);
+ const activeQ=(focus===1?p.qs.find(a=>!locked(a)):focus===2?p.qs.find(a=>!ready(a)):null)||q;
+ const todo=['核对题面，确认每一问的交付物。','比较本问的方案，选用后确认公式和假设。','准备求解条件，计算并核验结果。','逐章修改，检查引用后导出。'];
+ const qrows=p.qs.map((a,i)=>`<div class="questionRow"><div><b>Q${i+1}</b><strong>${E(a.title||'待命名')}</strong>${a.target?`<small>${E(a.target)}</small>`:''}</div><span class="${ready(a)?'done':''}">${ready(a)?'已核验':a.run&&!fresh(a)?'结果待更新':locked(a)?'模型已确认':completeTask(a)?'待建模':'待拆题'}</span>${btn('openQ','打开 Q'+(i+1),'',i)}</div>`).join('');
+ return `<article class="rbox workHero"><div class="rline"><small>已完成 ${pr.filter(v=>v===100).length} / 4 个阶段</small>${btn('custom','新项目','plain')}</div>
+ <h1>${E(p.seed.title)}</h1><div class="heroNext"><div><b>${done?'论文已核对':steps[focus]}</b><p>${E(done?'可以再次打开论文检查或导出。':todo[focus])}</p>${!done&&focus>0&&focus<3?`<small>Q${p.qs.indexOf(activeQ)+1} · ${E(activeQ.title)}</small>`:''}</div>${nextBtn(focus,done?'检查与导出':'继续'+steps[focus])}</div></article>
+ ${box('子问题进度',qrows)}`
 }
 let picking=false;
 let pickReasons={};
@@ -4701,7 +4783,7 @@ async function prepareOutline(online){
  if(online){
  const context=JSON.stringify({brief:p.brief,problem:p.seed.title,hints:p.qs.map(a=>[a.title,a.target,a.depends]),keepOrder:!!keep,ask:s.intent||''});
  if(context.length>12000)return toast('题面太长，请保留问题和关键条件后再提交');
- flight={role:0,text:'正在分析题面'};s.busy=true;draw();
+ setFlight(0,'分析题面');s.busy=true;draw();
  const r=await askModel({role:'hub',stage:'outline',context},130000);
  items=r.items;note=r.text;
  log(0,'生成拆题清单',{...info,external:true,who:'AI 拆题',note,...r.usage});
@@ -4711,7 +4793,7 @@ async function prepareOutline(online){
  if(p!==proj||base!==digest())throw Error('题面或项目已变化，请重新整理');
  s.preview={base,items,note,online,keep};s.step=1;
  }catch(e){toast(e.message==='未知提案阶段'?'请关闭旧服务并重新启动 Studio.cmd，或先使用本地草案':e.message)}
- finally{if(online){s.busy=false;flight=null}if(view==='topic'&&p===proj&&!picking)draw();else refreshPair()}
+ finally{if(online){s.busy=false;setFlight()}if(view==='topic'&&p===proj&&!picking)draw();else refreshPair()}
 }
 function adoptOutline(){
  const s=topicState(),d=s.preview;
@@ -4771,7 +4853,7 @@ function rank(){
  return {rec:scores.indexOf(Math.max(...scores)),weights,scores}
 }
 function formula(s){
- return E(s).replace(/_\{([^{}]+)\}/g,'<sub>$1</sub>').replace(/\^\{([^{}]+)\}/g,'<sup>$1</sup>').replace(/&lt;(\/?(?:sup|sub|i))&gt;/g,'<$1>').replace(/&lt;span class=&quot;(frac|num|den)&quot;&gt;/g,'<span class="$1">').replace(/&lt;\/span&gt;/g,'</span>').replace(/&amp;(gt|lt);/g,'&$1;')
+ return E(s).replace(/_\{([^{}]+)\}|_(i?k|i[jk]?|j)(?![A-Za-z0-9])/g,(_,group,index)=>'<sub>'+(group||index)+'</sub>').replace(/\^\{([^{}]+)\}|\^([+−⁺⁻])/g,(_,group,power)=>'<sup>'+(group||({'⁺':'+','⁻':'−'})[power]||power)+'</sup>').replace(/&lt;(\/?(?:sup|sub|i))&gt;/g,'<$1>').replace(/&lt;span class=&quot;(frac|num|den)&quot;&gt;/g,'<span class="$1">').replace(/&lt;\/span&gt;/g,'</span>').replace(/&amp;(gt|lt);/g,'&$1;')
 }
 // Proposal inputs are scoped to one question, including verified upstream results.
 const modelKeys=['name','why','formula','assume','vars','limit','test'];
@@ -4968,7 +5050,7 @@ async function suggestColumns(){
  const project=p,a=q,key=trialKey(q),head=parse(p.datasets[q.data].text)[0];
  try{
  const context=contextJSON({...researchContext(),fields:head.map((v,i)=>[i,v]),plan:{engine:q.engine,model:q.model},ask:'为已选方案配置列、指标方向、标签和权重，只用给定列。识别不了请说明。'});
- flight={role:2,text:'检查列名与公式'};refreshPair();
+ setFlight(2,'检查列名与公式');refreshPair();
  const res=await askModel({stage:'program',role:'coder',context},130000);
  log(2,'匹配字段与参数',{pid:project.key,qid:a.id,n:project.qs.indexOf(a)+1,external:true,note:res.text,...res.usage});
  if(q!==a||project!==p||view!=='build'||key!==trialKey(a))throw Error('数据或模型已变化，请重新匹配');
@@ -4982,7 +5064,7 @@ async function suggestColumns(){
  dialog('字段方案 · 本地试算',tip(E(res.text))+tip(E(result.mapping))+tip(E(d.units||''))+tip(E(result.text))+tip(E(result.warning||result.sensitivity))+
  btn('applyColumns','采用配置并复算','prime'))
  }catch(err){toast(err.message)}
- finally{flight=null;refreshPair()}
+ finally{setFlight();refreshPair()}
 }
 
 function planBars(x){
@@ -5021,24 +5103,28 @@ function planBoard(){
  let reco='';
  if(items.length&&!unscored&&rec>=0){
   const winner=items[rec];
-  reco=`<div class="reco planReco"><div class="rline"><b>推荐方案：${E(winner.name)}</b>${tag('当前偏好：'+methodPreferences[q.priority||0],'good')}</div><p>${E(winner.why||winner.desc||'')}${valid(winner.need)?' 需要：'+E(String(winner.need).replace(/[。.；;]+$/,''))+'。':''}${valid(winner.risk)?' 主要局限：'+E(String(winner.risk).replace(/[。.；;]+$/,''))+'。':''}</p><small>横向对比权重：创新性 ${Math.round(weights[0]*100)}% · 可解释性 ${Math.round(weights[1]*100)}% · 可实施性 ${Math.round(weights[2]*100)}%。</small></div>`;
+  reco=`<div class="reco planReco"><div class="rline"><b>推荐方案：${E(winner.name)}</b>${tag('综合得分 '+max,'good')}</div><small>权重　创新性 ${Math.round(weights[0]*100)}% · 可解释性 ${Math.round(weights[1]*100)}% · 可实施性 ${Math.round(weights[2]*100)}%</small></div>`;
  }else if(items.length&&tieOnly){
   const names=tied.map(i=>'方案 '+('ABC'[i]||i+1)+'「'+E(items[i].name)+'」').join('、');
-  reco=`<div class="reco planReco tie"><div class="rline"><b>并列候选：${names}</b>${tag('当前偏好下同分 '+max,'good')}</div><p>这些方案在当前偏好下得分相同，没有唯一推荐。${needsFor(tied)}</p><small>横向对比权重：创新性 ${Math.round(weights[0]*100)}% · 可解释性 ${Math.round(weights[1]*100)}% · 可实施性 ${Math.round(weights[2]*100)}%。点上方偏好可重新排序，或根据手头数据直接选用。</small></div>`;
+  reco=`<div class="reco planReco tie"><div class="rline"><b>并列候选：${names}</b>${tag('同分 '+max,'good')}</div><small>权重　创新性 ${Math.round(weights[0]*100)}% · 可解释性 ${Math.round(weights[1]*100)}% · 可实施性 ${Math.round(weights[2]*100)}%</small></div>`;
  }else if(items.length&&unscored){
   reco=`<div class="reco planReco tie"><div class="rline"><b>候选方案对比</b>${tag('暂无量化评分','')}</div><p>${needsFor(items.map((_,i)=>i))}</p><small>方案未提供可比较的量化评分，因此不自动标注推荐；请按数据和实现条件选择。</small></div>`;
  }
- const cards=items.map((x,i)=>'<article class="rbox compare proposalCard '+(i===rec?'best':'')+'"><div class="rline"><b>方案 '+('ABC'[i]||i+1)+'</b>'+tag((i===rec?'推荐 · ':(tieOnly&&tied.includes(i)?'并列候选 · ':''))+(x.way==='custom'?'需另行求解':solveWays[x.way]?.[0]||'待核对'),i===rec?'good':'')+'</div>'+
- '<h2>'+E(x.name)+'</h2><div class="equation">'+formula(x.formula)+'</div>'+tip(E(x.why))+
- '<dl>'+extraFields(x,{novelty:'创新性',interpretation:'可解释性',difficulty:'实现难点',need:'数据需求',risk:'局限'})+'</dl>'+
- '<details><summary>假设、符号与验证</summary><dl>'+extraFields(x,{assume:'假设',vars:'符号',limit:'求解',test:'验证',gap:'待解决'})+'</dl></details>'+
- '<div>'+btn('takePlan','选用方案 '+('ABC'[i]||i+1),i===rec?'prime':'',i)+btn('debatePlan','讨论','plain',i)+'</div></article>').join('');
- const leader=cloud?btn('generatePlans',flight?'正在处理…':pack.local?'AI 生成针对本问的方案':'按新要求重新生成','prime'):btn('api','接入 AI 生成专属方案','ai');
+ const cards=items.map((x,i)=>{
+ const b=planBars(x);
+ return '<article class="rbox compare proposalCard '+(i===rec?'best':'')+'"><div class="rline"><b>方案 '+('ABC'[i]||i+1)+'</b>'+tag((i===rec?'推荐 · ':(tieOnly&&tied.includes(i)?'并列候选 · ':''))+(x.way==='custom'?'需另行求解':solveWays[x.way]?.[0]||'待核对'),i===rec?'good':'')+'</div>'+
+ '<h2>'+E(x.name)+'</h2>'+tip(E(x.why))+
+ '<dl>'+extraFields(x,{need:'数据',risk:'局限'})+'</dl>'+
+ (b?`<div class="planScores">${['创新性','可解释性','可实施性'].map((name,k)=>`<div><span>${name}</span>${meter(b[k])}<b>${E(b[k])}</b></div>`).join('')}</div>`:'')+
+ '<details><summary>公式、假设与验证</summary><div class="equation"><span>'+formula(x.formula)+'</span></div><dl>'+extraFields(x,{assume:'假设',vars:'符号',limit:'求解',test:'验证',gap:'待解决'})+'</dl></details>'+
+ '<div>'+btn('takePlan','选用方案 '+('ABC'[i]||i+1),i===rec?'prime':'',i)+btn('debatePlan','讨论','plain',i)+'</div></article>'}).join('');
+ const leader=cloud?btn('generatePlans',flight?'正在处理…':pack.local?'AI 生成方案':'让 AI 重新生成','ai'):btn('api','连接 AI','plain');
  return '<div class="rline title"><h1>Q'+getQ()+'　'+E(q.title)+'</h1>'+tag(pack.local?'本地匹配':'AI 提案 · '+E(pack.model||''))+'</div>'+
  '<section class="rbox planLead"><div class="rline"><div><b>要交付什么</b>'+tip(E(q.target||q.title))+'</div>'+leader+'</div>'+
- (cloud?'<div class="rline"><div>'+methodPreferences.map((v,i)=>btn('prefer',v,(q.priority||0)===i?'on':'',i)).join('')+'</div></div><details><summary>补充要求或指定方法（可选）</summary><textarea id="planNote" maxlength="600" rows="2" placeholder="例如：不要训练模型，优先给出解析解">'+E(q.planNote||'')+'</textarea></details>'+tip('一次请求会发送题面、本问、前问已核验结论、字段名、题录和近期讨论。生成结果先供你比较。'):'')+
- (pack.note?'<div class="tfHint">'+E(pack.note)+'</div>':!items.length?tip('当前本地规则无法可靠判断这道题。可连接 AI 结合题意建模，也可以先整理待验证的阶段稿。'):tip('按本问题意匹配的本地方案。选用后会带入公式、符号、假设和验证计划。'))+'</section>'+
- (items.length?reco+table+'<div class="planGrid">'+cards+'</div>':btn('pendingPaper','整理阶段稿'))
+ (items.length?'<div class="rline planPreference" role="group" aria-label="方案偏好">'+methodPreferences.map((v,i)=>btn('prefer',v,(q.priority||0)===i?'on':'',i)).join('')+'</div>':'')+
+ (cloud?'<details><summary>自定义 AI 建模要求（可选）</summary><textarea id="planNote" maxlength="600" rows="2" placeholder="例如：不要训练模型，优先给出解析解">'+E(q.planNote||'')+'</textarea>'+tip('一次请求会发送题面、本问、前问已核验结论、字段名、题录和近期讨论。')+'</details>':'')+
+ (pack.note?'<details><summary>查看 AI 提案说明</summary>'+tip(E(pack.note))+'</details>':!items.length?tip('当前本地规则没有可用方案。可连接 AI 或自行填写模型草稿。'):'')+'</section>'+
+ (items.length?reco+'<div class="planGrid">'+cards+'</div>'+(table?'<details class="rbox comparisonDetails"><summary>展开完整对比表</summary>'+table+'</details>':''):btn('pendingPaper','整理阶段稿'))
 }
 function choosePlan(i){
  const pack=plansNow(),x=pack.items[i];
@@ -5204,7 +5290,7 @@ async function requestWork(type,instruction=''){
  const r=latest(q);
  context=contextJSON({...researchContext(),output:{type:r.type,source:r.source,inputs:r.mapping,result:r.text,checks:r.sensitivity,warning:r.warning,rows:r.mode?r.rows.slice(0,12):undefined}})
  }else{composePaper();context=reportContext()}
- flight={role,text:label};draw();
+ setFlight(role,label);draw();
  const res=await askModel({role:roles[role],stage,context},130000);
  log(role,label,{pid:project.key,qid:a.id,n:idx,external:true,who:'AI',note:res.text,...res.usage});
  if(a!==q||project!==p||view!==origin||key()!==before)throw Error('工作内容或页面已变化，本次回复未覆盖原稿');
@@ -5221,20 +5307,22 @@ async function requestWork(type,instruction=''){
  previewWork('paper',base,res.text)
  }
  }catch(e){toast(e.message==='未知提案阶段'?'请重启 Studio.cmd 以启用新版 AI 功能':e.message)}
- finally{flight=null;draw()}
+ finally{setFlight();draw()}
 }
 
 function method(){
  const m={...q.model,formula:plain(q.model.formula||'')};
  const editor=Object.entries(labels.method).map(([k,name])=>field(k,name,'可选用上方方案或自行修改',k==='name'?0:2,m)+(k==='formula'?'<div class="equation" id="eq">'+formula(m.formula||'公式预览')+'</div>':'')).join('');
- const chosen=modelOK(q);
- return (prerequisite(q)?'<div class="warning">前问结论已变化，请核对并重新选用建模方案。</div>':'')+'<div id="planBoard" data-key="'+taskKey()+'">'+planBoard()+'</div>'+
- '<div id="modelEditor">'+box(chosen?E(m.name):'模型草稿',
- (chosen?'<div class="equation">'+formula(m.formula)+'</div><dl class="draftFacts">'+extraFields(m,{why:'理由',assume:'假设',vars:'符号',limit:'求解',test:'验证'})+'</dl>':tip('选用任一方案即可带入完整模型。你也可以自行编辑。'))+
+ const chosen=modelOK(q),needsReview=prerequisite(q);
+ const proposals='<div id="planBoard" data-key="'+taskKey()+'">'+planBoard()+'</div>';
+ const editorBox='<div id="modelEditor">'+box(chosen?E(m.name):'模型草稿',
+ (chosen?'<div class="equation"><span>'+formula(m.formula)+'</span></div><dl class="draftFacts">'+extraFields(m,{why:'理由',assume:'假设',vars:'符号',limit:'求解',test:'验证'})+'</dl>':tip('选用任一方案即可带入完整模型。你也可以自行编辑。'))+
  (p.links.some(stale)?'<div class="warning rline"><span>建模内容变化后，论文里有 '+p.links.filter(stale).length+' 处引用需核对更新，受影响章节已在论文中标黄。</span>'+btn('step','去论文核对 →','warn',3)+'</div>':'')+
  '<details id="manualModel" '+(!chosen&&Object.values(m).some(valid)?'open':'')+'><summary>编辑公式与模型细节</summary><div class="two">'+editor+'</div></details>'+
  '<div class="rline"><div>'+btn('insert','模型 → 论文','plain','model')+btn('insert','公式 → 论文','plain','formula')+btn('snap','存版本','plain')+'</div>'+
- (chosen?btn('lock','确认模型，进入求解 →','prime'):btn('jump','返回方案选择 ↑','','planBoard'))+'</div>',tag(locked(q)?'已确认':'由你决定'))+'</div>'+
+ (chosen&&!locked(q)?btn('lock','确认模型，进入求解 →','prime'):'')+'</div>',tag(locked(q)?'已确认':chosen?'待确认':'由你决定',locked(q)?'good':''))+'</div>';
+ return (needsReview?'<div class="warning">前问结论已变化，请核对并重新选用建模方案。</div>':'')+
+ (chosen&&!needsReview?editorBox+'<details class="rbox comparisonDetails"><summary>回看或更换候选方案</summary>'+proposals+'</details>':proposals+editorBox)+
  planBar()+'<details><summary>多角色会审</summary>'+timeline(projectEvents().filter(e=>e.qid===q.id&&e.meet).slice(0,4))+btn('meet','发起本地会审','ai')+'</details>'
 }
 
@@ -5294,7 +5382,7 @@ async function mission(online){
  const context={brief:p.brief.slice(0,1500),question:a.title.slice(0,500),target:a.target?.slice(0,400),fields:summary,fieldDefinition:'列号、名称、数值行数、最小最大值',solvers:Object.entries(recipes).map(([k,r])=>[k,r[0],r[4]])};
  const check=()=>{if(q!==a||p!==proj||trialKey(a)!==key)throw Error('当前问题或输入已变动，请回到对应问题重新试解')};
  async function askStep(i,stage,text,fallback){
- check();flight={role:i,text:names[i]+' · '+text};
+ check();setFlight(i,text);
  if($('#missionStatus'))$('#missionStatus').textContent=flight.text;
  const res=online?await askModel({role:roles[i],stage,context:JSON.stringify(context).slice(0,11990)},130000):{draft:fallback,text};
  log(i,text,{...info,note:res.text,external:online,...res.usage});check();return res.draft||{}
@@ -5328,7 +5416,7 @@ async function mission(online){
  a.trial={key,model:m,config:{title,target,depends,engine,xExpr,yExpr,x,y,label,dx,dy,weight},critic,correction,output:context.output,online};
  mark();showTrial()
  }catch(e){log(flight?.role||0,'试解中止 · '+e.message,info);toast(e.message)}
- finally{flight=null;if($('#missionStatus'))$('#missionStatus').textContent='试解结束';if(view==='home'||view==='topic'||view==='build')draw();else refreshPair()}
+ finally{setFlight();if($('#missionStatus'))$('#missionStatus').textContent='试解结束';if(view==='home'||view==='topic'||view==='build')draw();else refreshPair()}
 }
 function showTrial(){
  const t=q.trial,c=t.config;
@@ -5664,7 +5752,7 @@ async function suggestWay(auto){
  const a=q,project=p,key=solveContext(),mode=auto?'auto':solutionMode(q);
  const context=JSON.stringify({...researchContext(),mode});
  if(context.length>12000)return toast('请精简题面或模型说明后重试');
- flight={role:2,text:'分析求解条件'};draw();
+ setFlight(2,'分析求解条件');draw();
  try{
  const res=await askModel({stage:'solve',role:'coder',context},130000);
  const d=res.draft||{};
@@ -5673,7 +5761,7 @@ async function suggestWay(auto){
  if(!Object.hasOwn(solveWays,d.way)||(!auto&&d.way!==mode))throw Error('未得到对应的求解草案，请调整路径或与助手讨论');
  q.proposed={...d,key,why:res.text};mark()
  }catch(err){toast(err.message)}
- finally{flight=null;draw()}
+ finally{setFlight();draw()}
 }
 const solveLabels={derivation:'推导过程',conclusion:'得到的结论',validation:'独立核对或边界检验',expression:'计算式',bindings:'参数值',basis:'参数依据及单位',sweep:'变化范围',query:'数据检索词'};
 function solutionDraft(k){
@@ -6039,7 +6127,7 @@ function numberAudit(){
 }
 function review(){
  const outdated=p.links.filter(stale),gaps=issues();
- return paperTools()+panel()+`<div class="rline title"><h2>正文编辑</h2><div>${btn('snap','存版本')+btn('previewPaper','预览全文')+btn('html','导出 HTML')+btn('print','打印 / PDF')}</div></div>
+ return paperTools()+`<div class="rline title"><h2>正文编辑</h2><div>${btn('snap','存版本')+btn('previewPaper','预览全文')+btn('html','导出 HTML')+btn('print','打印 / PDF')}</div></div>
  ${reviewDocument().length?'<div class="warning">'+E(reviewDocument().join(' · '))+(reviewDocument().some(v=>v.includes('数字'))?btn('verifyNumbers','人工核对数字'):'')+'</div>':''}
  ${outdated.length?`<div class="warning">${outdated.length} 处引用已过期。请打开橙色标记章节，核对后手动更新。</div>`:''}
  <div class="paperGrid"><aside class="rbox"><h2>论文目录</h2>${chapters.map((c,i)=>btn('sec',(p.links.some(l=>l.sec===i&&stale(l))?'● ':valid(p.paper[i])||p.links.some(l=>l.sec===i)?'✓ ':'')+chapterCN[i],'wide '+(sec===i?'on ':'')+(p.links.some(l=>l.sec===i&&stale(l))?'warn':''),i)).join('')}</aside>
@@ -6053,12 +6141,13 @@ function review(){
  ${checks.map((c,i)=>`<label class="tick"><input type="checkbox" data-check="${i}" ${p.checks[i]?'checked':''}> ${c}</label>`).join('')}${btn('audit','运行检查')+btn('finish','确认定稿','prime')}`)}</div></div>`
 }
 function historyList(){
- const es=projectEvents();
- dialog('版本与协作记录',tip('保留最近 35 个阶段版本。点「从此版本继续」可回退到任意一步继续修改，原实验记录保留。')+
- (p?btn('snap','保存当前版本','prime')+p.history.map((v,i)=>`<div class="rline item"><span>${time(v.at)} · ${E(steps[routes.indexOf(v.stage)])} · Q${E(v.n)}　${E(v.label)}</span>${btn('restore','从此版本继续','',i)}</div>`).join(''):'')+
- '<h3>当前分工</h3>'+names.map((n,i)=>{const ms=team?.members.filter(m=>m.roles.includes(roles[i])).map(m=>m.name).join('、');return `<div class="rline item"><b>${n}</b><span>${ms?E(ms):team?'未分工，可由成员认领':'个人工作区 · 本人'}</span></div>`}).join('')+
- '<h3>角色用量</h3>'+names.map((n,i)=>`<div class="rline item"><b>${n}</b><span>${cost(es.filter(e=>e.role===i))}</span></div>`).join('')+
- tip('用量统计仅含本项目讨论接口返回的 token。本地会审无 API 消耗，余额与金额以服务商账单为准。')+timeline(es))
+ if(!p)return;
+ const es=book.events.filter(e=>e.pid===p.key),stage=routes.includes(view)?view:routes[next()];
+ dialog('协作记录与版本',`<section class="versionList"><div class="rline"><h3>阶段版本</h3>${btn('snap','保存当前阶段','prime',stage)}</div>`+
+ tip('恢复前会自动保留当前阶段。原求解记录可继续查看，受影响的内容需重新核对。')+
+ p.history.map((v,i)=>`<div class="rline item"><div><b>${E(v.label)}</b><small>${time(v.at)} · ${E(steps[routes.indexOf(v.stage)])}${v.n?' · Q'+E(v.n):''}</small></div>${btn('restore','从此版本继续','',i)}</div>`).join('')+'</section>'+
+ '<h3>已记录的 API 用量</h3>'+tip(cost(es)+'。Token 数按接口返回值统计，费用和剩余额度以服务商为准。')+
+ '<h3>活动时间线</h3>'+timeline(es))
 }
 function suggestions(){
  const matched=plansNow().items.find(x=>x.name===q.model.name)||plansNow().items[0];
@@ -6176,8 +6265,9 @@ function panel(){
  </div></div>`:''}</section>`
 }
 function refreshPair(){
- if($('#pair'))$('#pair').outerHTML=panel();
- if($('#desk .tools'))$('#desk .tools').outerHTML=nav()
+ const el=$('#discussion');
+ if(el)el.innerHTML=p&&view!=='home'&&!picking&&session().open?panel():'';
+ refreshCollaboration()
 }
 async function sendPair(){
  if(flight)return toast('请等待本轮完成');
@@ -6187,14 +6277,14 @@ async function sendPair(){
  const dataset=p.datasets?.[q.data],r=fresh(q)?latest(q):null;
  const clip=(v,n)=>JSON.stringify(v??'').slice(0,n);
  const context=JSON.stringify({references:(p.sources||[]).slice(0,5).map(x=>x.text.slice(0,220)),verified:ready(q),role:names[role],task:steps[routes.indexOf(view)],problem:clip(p.seed.title,160),brief:clip(p.brief,1800),upstream:clip(upstream(),900),question:clip([q.title,q.target,q.depends],600),model:clip(q.model,1200),options:clip(plansNow().items.map(m=>[m.name,m.need,m.risk]),650),experiment:nonTable(q)?clip([solutionMode(q),pathInputs[solutionMode(q)].map(k=>q[k]),r?.text,r?.sensitivity],1800):clip([engines[q.engine],q.weight,q.delta,dataset&&parse(dataset.text)[0],r?[r.text,r.sensitivity]:'暂无有效实验',q.interpret,q.limitations],950),section:view==='review'?[chapters[sec],p.paper[sec].slice(0,1300)]:null,history:historyFor(baseTurn),selected:clip([baseTurn?.text,baseTurn?.note,baseTurn?.edits||baseTurn?.draft],1500),ask:text});
- flight={role,text:names[role]+' 正在分析…'};s.input='';refreshPair();
+ setFlight(role,'分析协作讨论');s.input='';refreshPair();
  try{
  const res=cloud?await askModel({role:roles[role],context,stage:origin},130000):localAdvice(text,baseTurn);
  const draft=res.draft||{};
  if(origin==='build'&&!r)delete draft.interpret;
  log(role,text,{...info,note:res.text,draft,...res.usage});s.selected=info.uid
  }catch(err){s.selected=info.uid;s.input=s.input||text;toast(err.message);log(role,text,{...info,note:'未完成 · '+err.message})}
- finally{flight=null;if(view==='home')draw();else refreshPair()}
+ finally{setFlight();if(view==='home')draw();else refreshPair()}
 }
 function decidePair(action){
  const e=currentTurn(),s=session();
@@ -6241,7 +6331,7 @@ async function consult(meet,online=false){
  try{
  for(const [j,i] of plan.entries()){
  const label=meet?['复核任务','提出候选','核对数据','质疑假设','提出修订'][j]:text;
- flight={role:i,text:names[i]+' · '+label};
+ setFlight(i,label);
  if(!j&&meet){picking=false;go('home')}else if(view==='home')draw();
  let note=tips[meet?j:i],usage={};
  if(external){
@@ -6251,7 +6341,7 @@ async function consult(meet,online=false){
  history.push([label,note]);record(i,label,{note,external,...usage});
  }
  }catch(e){record(flight?.role??role,'调用失败 · '+e.message,{external});toast(e.message)}
- finally{flight=null;if(view==='home')draw();if(q===a&&showChat&&!modal.open&&(view==='home'||view===origin)){go(origin);coach(role)}}
+ finally{setFlight();if(view==='home')draw();if(q===a&&showChat&&!modal.open&&(view==='home'||view===origin)){go(origin);coach(role)}}
 }
 
 
@@ -6488,7 +6578,7 @@ function act(k,v){
  snapshot('采用字段方案前');Object.assign(q,d.content);pendingDraft=null;modal.close();return execute()}
  case 'generatePlans':return requestWork('plans');
  case 'takePlan':return choosePlan(i);
- case 'prefer':q.priority=i;mark();return draw();
+ case 'prefer':{const saved=q.plans?.key===taskKey();q.priority=i;if(saved)q.plans.key=taskKey();mark();return draw();}
  case 'debatePlan':{
  const x=plansNow().items[i],s=session();
  s.input='请核对「'+x.name+'」的公式 '+x.formula+'。结合本问约束，指出最可能失效的条件，并提出替代方案。';
@@ -6547,7 +6637,7 @@ function act(k,v){
  case 'custom':return dialog('自定义赛题',btn('topicOptions','直接选题')+btn('pick','浏览题库')+'<input id="customTitle" placeholder="项目名称（自动取题面首行，可选）"><textarea rows="8" id="statement" placeholder="粘贴题面，或从下方导入 UTF-8 文本"></textarea><label class="rb">导入文本<input id="txt" hidden type="file" accept=".txt,.md"></label>'+btn('make','建立项目','prime'));
  case 'make':if(!$('#statement').value.trim()&&!$('#customTitle').value.trim())return topicOptions();picking=false;return create({id:'自选',title:$('#customTitle').value.trim()||$('#statement').value.trim().split(/\n/)[0].slice(0,36),statement:$('#statement').value.trim()||$('#customTitle').value,tasks:splitPrompt($('#statement').value.trim()||$('#customTitle').value)});
  case 'open':choose(book.projects[i].key);picking=false;sec=0;return go('home');
- case 'openQ':case 'question':choose(p.key,p.qs[i].id);return k==='openQ'?go(locked(q)?'build':'method'):draw();
+ case 'openQ':case 'question':choose(p.key,p.qs[i].id);return k==='openQ'?go(p.confirmed!==digest()?'topic':locked(q)?'build':'method'):draw();
  case 'aiSplit':case 'localSplit':return prepareOutline(k==='aiSplit');
  case 'backBrief':return topicMove(0);
  case 'resumeOutline':return topicMove(1);
@@ -6624,9 +6714,11 @@ function act(k,v){
  if(nonTable(q)&&!confirm('确认已逐项核对模型、条件与结论？此操作记录团队人工确认。'))return;
  q.approved=approveKey(q);snapshot('确认结果');log(2,'核验本问结论');toast('本问已核验');draw();return jumpTo('trace');
  case 'restore':return restore(i);
- case 'snap':if(!p)return toast('先建立项目');snapshot(steps[routes.indexOf(view)]||'模型草稿',view==='home'?'method':view);modal.close();return toast('版本已保留');
+ case 'snap':{
+ if(!p)return toast('先建立项目');const stage=routes.includes(v)?v:view==='home'?routes[next()]:view;
+ snapshot(steps[routes.indexOf(stage)],stage);modal.close();draw();return toast('版本已保留');}
  case 'history':return historyList();
- case 'coach':if(view==='build'&&!$('#pair')&&p){session().open=true;draw()}if($('#pair')){session().open=true;refreshPair();$('#pair').scrollIntoView({block:'start'});return $('#pairInput').focus({preventScroll:true})}if(!p)return dialog('协作助手',tip('建立项目后即可围绕题目提问。')+btn('pick','进入选题雷达','prime')+btn('api','API 设置'));return coach();
+ case 'coach':if(p&&view!=='home'&&!picking){session().open=true;refreshPair();$('#pair')?.scrollIntoView({block:'start'});return $('#pairInput')?.focus({preventScroll:true})}if(!p)return dialog('协作助手',tip('建立项目后即可围绕题目提问。')+btn('pick','进入选题雷达','prime')+btn('api','API 设置'));return coach();
  case 'onlineMeet':return consult(true,true);
  case 'meet':case 'ask':return consult(k==='meet');
  case 'accept':snapshot('采纳建议前','method');q.model.test=[q.model.test,book.events[i].note].filter(Boolean).join('\n');log(1,'队员采纳建议到验证计划');go('method');return $('#modelEditor').scrollIntoView();
@@ -6678,7 +6770,7 @@ function bind(){
  $('#viewSwitch').onclick=e=>{const b=e.target.closest('[data-view-btn]');if(b){picking=false;b.dataset.viewBtn==='paper'?useStep(3):go('home')}};
  desk.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('[data-problem-id]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
  desk.addEventListener('input',e=>{
- const t=e.target,k=t.dataset.field;if(t.id==='intake'){intake=t.value;$('[data-do=begin]').textContent=intake.trim()?'建立项目，开始拆题 →':'选择题目开始 →';return}
+ const t=e.target,k=t.dataset.field;if(t.id==='intake'){intake=t.value;$('[data-do=begin]').textContent=intake.trim()?'建立项目，开始拆题 →':'建立自定义项目';return}
  if(t.id==='draftLang'||t.id==='writeNote'){writerOptions.set(p,{lang:$('#draftLang').value,note:$('#writeNote').value});return}
  if(t.id==='planNote'){q.planNote=t.value;mark();return}
  if(t.id==='splitIntent'){topicState().intent=t.value;return}
@@ -6702,7 +6794,7 @@ function bind(){
  return
  }
  if(view==='build'&&nonTable(q)&&pathInputs[solutionMode(q)].includes(k)){
- q[k]=t.value;mark();$('#trace').outerHTML=top();if($('#runResult'))$('#runResult').nextElementSibling.hidden=!fresh(q);if($('.stepCue'))$('.stepCue').outerHTML=cue();return
+ q[k]=t.value;mark();$('#trace').outerHTML=top();refreshCollaboration();if($('#runResult'))$('#runResult').nextElementSibling.hidden=!fresh(q);if($('.stepCue'))$('.stepCue').outerHTML=cue();return
  }
  if(t.dataset.opt==='weight'&&$('#weights'))$('#weights').textContent=t.value+'%'+(q.engine==='capacity'?'':'　/　Y 权重　'+(100-t.value)+'%');
  if(t.id==='pairInput'){session().input=t.value;return}
@@ -6720,7 +6812,7 @@ function bind(){
  else if(['heading','brief','refs'].includes(k))p[k]=t.value;
  else if(view==='method'){q.model[k]=t.value;if(k==='formula')$('#eq').innerHTML=formula(t.value)}
  else q[k]=t.value;
- mark();$('#trace').outerHTML=top();if($('.stepCue'))$('.stepCue').outerHTML=cue()
+ mark();$('#trace').outerHTML=top();refreshCollaboration();if($('.stepCue'))$('.stepCue').outerHTML=cue()
  });
  document.addEventListener('change',async e=>{
  const t=e.target,val=t.value,n=Number(val),f=t.files?.[0];
