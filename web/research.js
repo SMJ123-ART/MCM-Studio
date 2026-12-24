@@ -524,7 +524,8 @@ function localOutline(){
  /预测|估|需求|测算/.test(title)?'给出分项估计表，注明单位、估计依据与误差范围。':
  /优化|策略|方案|安排|调度/.test(title)?'给出可执行方案，核对资源限制并与现状比较。':'列出主要指标和对比结果，说明判断依据与适用范围。';
  const goal=/班距|发一班|发车间隔/.test(title)?'最长可行班距（分钟）及超限检验':/几辆|备用车/.test(title)?'正常和拥堵时的最小整车数、备用车数及调车阈值':/路程|多远/.test(title)?'给出行驶距离和单位，并反向验证':target;
- return {title:title||p.seed.title,target:a?.target||(deliverables[p.seed.id]||[])[i]||goal,depends:a?.depends||''}
+ const preset=(deliverables[p.seed.id]||[])[tasks[p.seed.id]?.indexOf(title)];
+ return {title:title||p.seed.title,target:a?.target&&a.target!==target?a.target:preset||a?.target||goal,depends:a?.depends||''}
  })
 }
 function established(){
@@ -657,10 +658,16 @@ function localTransit(){
  const common={name:'每班运力平衡',why:'以候车人数不超过每班计划容量为约束，求最长班距。',assume,vars,need,risk,limit:'h > 0，解不等式得到 h ≤ 60 ⌊Cu⌋ / D。',test:'反代边界值，再延长一分钟检验是否超限。',formula:'D h / 60 ≤ ⌊C u⌋',way:'proof',derivation:'每分钟到达 '+num(D/60)+' 人，每班计划上限 '+cap+' 人，故 h ≤ 60 × '+cap+' / '+D+'。',conclusion:'最长班距约 '+num(h)+' 分钟。',validation:'按未舍入班距到达 '+cap+' 人，再延长一分钟到达 '+num(cap+D/60)+' 人，超过上限。'};
  return [common,{...common,name:'小时发车频率换算',formula:'h = 60 K / D',vars:vars+' K 为每车计划人数。',why:'先算小时发车频率 D/K，再取倒数换算为分钟，便于评估需求变化。',way:'param',expression:'h=60*K/D',bindings:'K='+cap+',D='+D,basis:'K = ⌊'+C+' × '+num(u*100)+'%⌋，D 取自题面每小时人数。'}]
 }
+function cTask(title){
+ if(/预算|新增|选址|布局|配置|部署|在哪/.test(title))return 'siting';
+ if(/缺口|驱动|原因|归因|识别|相关/.test(title))return 'gap';
+ if(/公平|效率|覆盖率|利用率|评价|指标|对比/.test(title))return 'compare';
+}
 function cPlans(){
- const t=(q.title||'')+' '+(q.target||'');
+ const task=cTask(q.title)||cTask(q.target||'');
+ if(!task)return [];
  const common={way:'custom',assume:'各区域统计口径一致；缺失值需记录处理方式；结论仅基于给定数据。',vars:'i 为区域或候选站点；比率均先转为 0–1 的无量纲指标。'};
- if(/预算|新增|选址|布局|配置|部署|在哪/.test(t)){
+ if(task==='siting'){
   return [
    {...common,name:'预算约束集合覆盖选址（MILP）',why:'在预算和候选站点约束下最大化新增覆盖，直接回答“在哪新增站点”。',
     formula:'max Σ_j w_j y_j　s.t.　Σ_i c_i x_i ≤ B，y_j ≤ Σ_{i∈N(j)} x_i，x_i,y_j ∈ {0,1}',
@@ -687,7 +694,7 @@ function cPlans(){
     difficulty:'只需排序和累加，数据齐备时最容易实现。',
     bars:[48,95,95]}]
  }
- if(/缺口|驱动|原因|归因|识别|相关/.test(t)){
+ if(task==='gap'){
   return [
    {...common,name:'服务缺口四象限识别',why:'先用覆盖率和利用率构造二维缺口，找出“覆盖低但利用率高”的重点区域，再讨论原因。',
     formula:'缺口指数 G_i = (1 − 覆盖率_i) × 利用率_i',
@@ -777,7 +784,7 @@ function normalizePlan(x){
  return y
 }
 function plansNow(){
- const match=q.plans?.key===taskKey()&&Array.isArray(q.plans?.items);
+ const match=!q.plans?.local&&q.plans?.key===taskKey()&&Array.isArray(q.plans?.items);
  return match?q.plans:{key:taskKey(),items:localPlans().map(normalizePlan),local:true}
 }
 const extraFields=(obj,labels)=>Object.entries(labels).map(([k,label])=>valid(obj[k])?'<dt>'+label+'</dt><dd>'+E(obj[k])+'</dd>':'').join('');
@@ -838,10 +845,10 @@ function planBoard(){
  const {rec,tied,scores,weights,max,unscored}=planRanking(items);
  const tieOnly=!unscored&&tied.length>1;
  const cellClass=i=>i===rec?'pickCell':(tieOnly&&tied.includes(i)?'tieCell':'');
- const cells=x=>{const b=planBars(x)||[60,60,60];return {
-  novelty:valid(x.novelty)?E(x.novelty):'规则评分 '+b[0],
-  explain:valid(x.interpretation)?E(x.interpretation):(valid(x.why)?E(x.why):'规则评分 '+b[1]),
-  difficulty:valid(x.difficulty)?E(x.difficulty):'可行性评分 '+b[2],
+ const cells=x=>{const b=planBars(x);return {
+  novelty:valid(x.novelty)?E(x.novelty):b?'规则评分 '+b[0]:'—',
+  explain:valid(x.interpretation)?E(x.interpretation):b?'规则评分 '+b[1]:'—',
+  difficulty:valid(x.difficulty)?E(x.difficulty):b?'可行性评分 '+b[2]:'—',
   need:valid(x.need)?E(x.need):'—',
   pros:valid(x.why)?E(x.why):'—',
   risk:valid(x.risk)?E(x.risk):'—'};};
@@ -1672,48 +1679,55 @@ const cDemoSites=[
 ];
 const fairLast={};
 function tradeoffWeight(a){const w=Number(a?.fairWeight);return Number.isFinite(w)?Math.max(0,Math.min(100,w)):50}
-function tradeoffRank(w){return cDemoSites.map(s=>({...s,score:Math.round((s.fair*w+s.eff*(100-w))/10)/10})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name))}
+function tradeoffRank(w){return cDemoSites.map(s=>({...s,score:(s.fair*w+s.eff*(100-w))/100})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name))}
+const tradeoffTop=rank=>rank.filter(s=>s.score===rank[0].score).map(s=>s.name).join('、');
 function tradeoffTransitions(){
- const out=[];let prev=null;
- for(let w=0;w<=100;w++){const top=tradeoffRank(w)[0].name;if(top!==prev){out.push({w,top});prev=top}}
- return out;
+ const ranges=[];
+ for(let w=0;w<=100;w++){
+  const top=tradeoffTop(tradeoffRank(w)),last=ranges.at(-1);
+  if(last?.top===top)last.end=w;
+  else ranges.push({start:w,end:w,top});
+ }
+ return ranges;
 }
+const tradeoffRange=({start,end})=>start===end?start+'%':start+'%–'+end+'%';
 function tradeoffSnapshot(a){
- const w=tradeoffWeight(a),rank=tradeoffRank(w),changes=tradeoffTransitions().slice(1);
- const text='公平性权重 '+w+'% / 效率 '+(100-w)+'%；当前首选 '+rank[0].name+'（'+rank[0].score.toFixed(1)+' 分）。'+
-  (changes.length?' '+changes.map(c=>'公平性权重到 '+c.w+'% 时首选变为 '+c.top).join('；')+'。':' 在 0–100% 范围内首选不变。')+
+ const w=tradeoffWeight(a),rank=tradeoffRank(w),ranges=tradeoffTransitions();
+ const text='公平性权重 '+w+'% / 效率 '+(100-w)+'%。当前首选 '+tradeoffTop(rank)+'（'+rank[0].score.toFixed(2)+' 分）。'+
+  '按 1 个百分点扫描：'+ranges.map(r=>tradeoffRange(r)+' '+r.top).join('；')+'。'+
   '示例候选站点数据，仅用于演示权重对排序的影响。';
- return {w,rank,changes,text};
+ return {w,rank,text};
 }
 function tradeoffSVG(rank,w){
- const max=Math.max(...rank.map(s=>s.score),1);
  const rows=rank.map((s,i)=>{
-  const y=32+i*30,top=i===0;
-  return `<text x="8" y="${y}" font-size="12" fill="#222">${i+1}. ${E(s.name)}</text>`+
+  const y=32+i*30,top=s.score===rank[0].score,place=rank.findIndex(t=>t.score===s.score)+1;
+  return `<text x="8" y="${y}" font-size="12" fill="#222">${place}. ${E(s.name)}</text>`+
    `<rect x="124" y="${y-12}" width="320" height="14" fill="#eef1f4"/>`+
-   `<rect x="124" y="${y-12}" width="${Math.max(2,s.score/max*320).toFixed(1)}" height="14" fill="${top?'#35617f':'#9fb3c4'}"/>`+
-   `<text x="454" y="${y}" font-size="12" fill="#222">${s.score.toFixed(1)}</text>`+
+   `<rect x="124" y="${y-12}" width="${(s.score*3.2).toFixed(1)}" height="14" fill="${top?'#35617f':'#9fb3c4'}"/>`+
+   `<text x="454" y="${y}" font-size="12" fill="#222">${s.score.toFixed(2)}</text>`+
    `<text x="500" y="${y}" font-size="10" fill="#666">公平 ${s.fair}/效率 ${s.eff}</text>`;
  }).join('');
  return `<svg viewBox="0 0 600 ${42+rank.length*30}" width="100%" role="img" aria-label="公平性与效率权重变化下的候选站点排名">${rows}<text x="8" y="${34+rank.length*30}" font-size="11" fill="#555">当前参数：公平性权重 ${w}% / 效率 ${100-w}%；示例候选站点</text></svg>`;
 }
-function fairRankingHTML(rank,prev){
- const old=prev||rank.map(s=>s.name);
- return '<ol class="fairRank">'+rank.map((s,i)=>{
-  const was=old.indexOf(s.name),moved=was>=0&&was!==i;
-  return '<li class="'+(i===0?'top ':'')+(moved?'moved':'')+'"><span class="rk">'+(i+1)+'</span><b>'+E(s.name)+(moved?' <em class="mv">'+(was>i?'↑':'↓')+'</em>':'')+'</b>'+
-   '<span class="fb"><i style="width:'+Math.max(2,Math.min(100,s.score))+'%"></i></span><span class="fs">'+s.score.toFixed(1)+'</span><small>公平 '+s.fair+' · 效率 '+s.eff+'</small></li>'
+function fairPlaces(rank){return Object.fromEntries(rank.map(s=>[s.name,rank.findIndex(t=>t.score===s.score)+1]))}
+function fairRankingHTML(rank,prev=rank){
+ const old=fairPlaces(prev),places=fairPlaces(rank);
+ return '<ol class="fairRank">'+rank.map(s=>{
+  const place=places[s.name],was=old[s.name],moved=was!==place;
+  return '<li class="'+(place===1?'top ':'')+(moved?'moved':'')+'"><span class="rk">'+place+'</span><b>'+E(s.name)+(moved?' <em class="mv">'+(was>place?'↑':'↓')+'</em>':'')+'</b>'+
+   '<span class="fb"><i style="width:'+s.score+'%"></i></span><span class="fs">'+s.score.toFixed(2)+'</span><small>公平 '+s.fair+' · 效率 '+s.eff+'</small></li>'
  }).join('')+'</ol>';
 }
 function tradeoffUI(a){
- const w=tradeoffWeight(a),rank=tradeoffRank(w),changes=tradeoffTransitions().slice(1);
- fairLast[a.id]=rank.map(s=>s.name);
+ const w=tradeoffWeight(a),rank=tradeoffRank(w),ranges=tradeoffTransitions();
+ fairLast[a.id]=rank;
  return '<div class="tradeoff">'+
   '<div class="tradeoffGrid"><div class="tradeoffCtrl"><label class="rf" for="fairWeight">公平性权重 <b id="fairValue">'+w+'%</b> <span class="tradeEnds" id="fairEff">效率 '+(100-w)+'%</span></label>'+
   '<input type="range" id="fairWeight" min="0" max="100" step="1" value="'+w+'" aria-label="公平性权重">'+
-  '<div class="tradeHint">拖动滑杆：左端偏重效率，右端偏重公平。当前首选：<b id="fairTop">'+E(rank[0].name)+'</b></div>'+
-  '<div id="fairSwap" class="tradeSwap">拖动后这里会提示谁和谁互换了名次。</div>'+
-  '<div id="fairTransitions" class="tradeTrans">'+(changes.length?changes.map(c=>'公平性权重到 <b>'+c.w+'%</b> 时，首选变为 <b>'+E(c.top)+'</b>').join('<br>'):'所有偏好下首选都不变。')+'</div>'+
+  '<div class="tradeHint">当前首选：<b id="fairTop">'+E(tradeoffTop(rank))+'</b></div>'+
+  '<div id="fairSwap" class="tradeSwap" role="status">拖动滑杆查看名次变化。</div>'+
+  '<div class="tradeTrans"><b>首选区间（公平性权重）</b><br>'+ranges.map(r=>tradeoffRange(r)+'　'+E(r.top)).join('<br>')+'</div>'+
+  '<small>综合分 = 公平分 × 公平权重 + 效率分 × 效率权重。按 1 个百分点扫描，同分并列。</small>'+
   '<small>示例候选站点数据，仅用于现场演示权重如何改变排序；正式结论请换成本题的实测覆盖率/利用率。</small></div>'+
   '<div id="fairRanking">'+fairRankingHTML(rank)+'</div></div>'+
   '<div class="rline tradeActions">'+btn('insertTradeoff','把图和当前参数插入论文「敏感性与验证」','prime')+tip('插入后论文会记录当前权重与排名；以后调权重可一键更新引用。')+'</div>'+
@@ -1721,10 +1735,10 @@ function tradeoffUI(a){
 }
 function build(){
  const mode=solutionMode(q);
- const demo=p.seed.id==='C'?box('决策演示 · 调权重看排名（C 题第一版）',tradeoffUI(q)):'';
- if(nonTable(q))return standaloneBuild(mode)+demo;
- if(mode!=='table')return solveChooser()+demo;
- return tableBuild()+demo
+ const demo=p.seed.id==='C'&&cTask(q.title)==='siting'?box('选址敏感性 · 调权重看排名（示例数据）',tradeoffUI(q)):'';
+ if(nonTable(q))return demo+standaloneBuild(mode);
+ if(mode!=='table')return demo+solveChooser();
+ return demo+tableBuild()
 }
 
 function tableBuild(){
@@ -1771,8 +1785,11 @@ function source(kind,a){
 }
 function stale(l){
  if(l.keep)return false;
+ return citationChanged(l);
+}
+function citationChanged(l){
  const a=p.qs.find(t=>t.id===l.qid);
- if(l.kind==='tradeoff')return !a||source('tradeoff',a)!==l.value;
+ if(l.kind==='tradeoff')return !a||tradeoffWeight(a)!==l.w;
  return !a||source(l.kind,a)!==l.value||(l.kind!=='refs'&&l.sig!==linkKey(l.kind,a))||(['result','sensitivity'].includes(l.kind)&&!ready(a))
 }
 const linkKey=(k,a)=>stamp(['result','sensitivity'].includes(k)?[sig(a),a.run]:[a.model,a.title]);
@@ -1786,13 +1803,15 @@ function linkData(kind,a){
  const value=source(kind,a);
  if(['result','sensitivity'].includes(kind)&&!ready(a))throw Error('请先完成主模型核验，再写入正文');
  if(!value)throw Error('请先补充对应内容');
- return {kind,qid:a.id,value,sig:linkKey(kind,a),rows:kind==='result'?latest(a).rows.slice(0,10):[]}
+ const run=['result','sensitivity'].includes(kind)?latest(a):null;
+ return {kind,qid:a.id,value,sig:linkKey(kind,a),rows:kind==='result'?run.rows.slice(0,10):[],
+  ...(run?{experiment:{id:run.id,at:run.at,type:run.type,baseline:baselineNote(run,kind),text:kind==='result'?run.text:run.sensitivity}}:{})}
 }
 function insert(kind){
  const l=linkData(kind,q);
  dialog('插入'+types[kind]+' · Q'+getQ(),`<div class="bnote">${kind==='formula'?formula(l.value):E(l.value)}</div><label class="rf">目标章节<select id="dest">${options(chapters,view==='review'?sec:({model:4,formula:4,result:5,sensitivity:6,refs:9})[kind])}</select></label>${btn('link','插入并保留来源','prime',kind)}`)
 }
-const block=l=>l.kind==='tradeoff'?`<div class="linked tradeoffLinked">${tradeoffSVG(l.sites||[],l.w||50)}<p>${E(l.value)}</p></div>`:`<div class="linked">${l.kind==='formula'?formula(l.value):E(l.value)}${l.rows?.length?chart(l):''}</div>`;
+const block=l=>l.kind==='tradeoff'?`<div class="linked tradeoffLinked">${tradeoffSVG(l.sites||[],l.w??50)}<p>${E(l.value)}</p></div>`:`<div class="linked">${l.kind==='formula'?formula(l.value):E(l.value)}${l.rows?.length?chart(l):''}</div>`;
 function paperHTML(){
  return `<article class="manuscript"><h1>${E(p.heading)}</h1>${p.paper.map((t,i)=>{
  const list=p.links.filter(l=>l.sec===i);
@@ -1810,45 +1829,50 @@ function issues(){
  return list.concat(reviewDocument())
 }
 const numberTokens=text=>[...new Set((String(text||'').match(/-?\d+(?:\.\d+)?\s*[%％]?/g)||[]).map(x=>x.replace(/\s+/g,'')))];
-function baselineNote(a,l){
- const r=a&&latest(a);
- if(!r)return '暂无实验记录';
+function baselineNote(r,kind){
  const bits=[];
  if(r.source)bits.push('数据/来源：'+r.source);
  if(r.mapping)bits.push('计算口径：'+r.mapping);
  if(r.sensitivity)bits.push('对照/验证：'+r.sensitivity);
  if(r.info)bits.push('说明：'+r.info);
- return bits.join('；')||(l.kind==='sensitivity'?'本次验证直接基于主模型结果，未单列外部基线。':'该记录未单列基线，请结合结果说明核对。');
+ return bits.join('；')||(kind==='sensitivity'?'本次验证直接基于主模型结果，未单列外部基线。':'该记录未单列基线，请结合结果说明核对。');
 }
+function citedExperiment(l,a){
+ if(l.experiment)return l.experiment;
+ const run=a?.runs.find(r=>stamp([r.sig,r.id])===l.sig);
+ if(run)return {id:run.id,at:run.at,type:run.type,baseline:baselineNote(run,l.kind),text:l.kind==='result'?run.text:run.sensitivity};
+}
+const experimentLabel=r=>[r.at?time(r.at):'',r.type,r.id?'记录 '+r.id:''].filter(Boolean).join(' · ');
 function traceNumber(i,num){
  const l=p.links[i];if(!l)return;
- const a=p.qs.find(t=>t.id===l.qid),r=a&&latest(a),staleNow=stale(l),idx=a?p.qs.indexOf(a):-1;
+ const a=p.qs.find(t=>t.id===l.qid),exp=citedExperiment(l,a),changed=citationChanged(l),idx=p.qs.indexOf(a);
  const cur=a?source(l.kind,a):'';
- const runNo=r&&a?((a.runs.findIndex(x=>x.id===r.id))+1):0;
+ const requiresRun=['result','sensitivity'].includes(l.kind),current=requiresRun&&a?latest(a):null;
+ const canUpdate=!!cur&&(!requiresRun||fresh(a)&&ready(a));
  dialog('审稿官追问 · '+(num||'数字来源'),`<div class="bnote"><b>所在章节：</b>${E(chapterCN[l.sec])} · ${E(chapters[l.sec])}${num?'　<b>数字：</b>'+E(num):''}</div>
  <dl class="traceInfo">
-  <dt>来源</dt><dd>Q${idx+1}　${E(a?.title||'（问题已删除）')} · ${E(types[l.kind]||l.kind)}</dd>
-  <dt>哪次实验</dt><dd>${l.kind==='tradeoff'?'权重演示参数快照（示例候选站点数据，不是实际实验）':(r?E(time(r.at||Date.now()))+' · 第 '+runNo+' 次记录'+(r.type?' · '+E(r.type):''):'当前没有实验记录')}</dd>
-  <dt>基线/对照</dt><dd>${l.kind==='tradeoff'?'当前权重与论文中记录的翻转阈值；正式结论需换成本题实测数据。':E(baselineNote(a,l))}</dd>
+  <dt>来源</dt><dd>${idx>=0?'Q'+(idx+1)+'　'+E(a.title):'（原问题已删除）'} · ${E(types[l.kind]||l.kind)}</dd>
+  ${requiresRun?`<dt>原实验</dt><dd>${exp?E(experimentLabel(exp)):'旧引用未保留可匹配的实验记录'}</dd>
+  <dt>原基线/对照</dt><dd>${exp?E(exp.baseline):'请按引用内容核对'}</dd>`:''}
   <dt>论文引用内容</dt><dd><pre>${E(l.value)}</pre></dd>
  </dl>
- ${staleNow?`<div class="warning">${l.sec===0?'摘要':'本章'}仍引用上一版结果。最新结果如下，是否更新由你决定：</div>
-  <div class="two"><div class="rbox"><b>论文中的旧值</b><pre>${E(l.value)}</pre></div><div class="rbox"><b>最新结果</b><pre>${E(cur)}</pre></div></div>
-  <div class="rline">${btn('update','更新引用为最新','prime',i)}${btn('keepOld','保留上一版','plain',i)}${btn('close','关闭')}</div>`:
+ ${changed?`<div class="warning">${l.keep?'已选择保留论文中的版本。':'引用需要复核，请比较论文引用和当前内容。'}${requiresRun&&!canUpdate?' 请先按当前条件完成实验核验。':''}</div>
+  <div class="two"><div class="rbox"><b>论文中的引用</b><pre>${E(l.value)}</pre></div><div class="rbox"><b>当前内容</b>${current?tip(E(experimentLabel(current)))+tip(E(baselineNote(current,l.kind))):''}<pre>${E(cur||'暂无')}</pre></div></div>
+  <div class="rline">${canUpdate?btn('update','更新引用为最新','prime',i):''}${l.keep?'':btn('keepOld','保留这一版','plain',i)}${btn('close','关闭')}</div>`:
   `<div class="rline">${btn('close','关闭')}</div>`}`);
 }
 function numberAudit(){
- const links=p.links.map((l,i)=>({l,i})).filter(x=>x.l.sec===sec);
- if(!links.length)return box('审稿官追问 · 本章数字',tip('本章还没有关联的模型/结果/验证。插入求解结果后，这里会把数字和来源连起来。'));
+ const links=p.links.map((l,i)=>({l,i})).filter(({l})=>l.sec===sec&&['result','sensitivity','tradeoff'].includes(l.kind));
+ if(!links.length)return box('审稿官追问 · 本章数字',tip('插入求解结果或验证后，可在这里核对数字和来源。'));
  const paperNums=numberTokens(p.paper[sec]||'');
  const cards=links.map(({l,i})=>{
-  const a=p.qs.find(t=>t.id===l.qid),r=a&&latest(a),staleNow=stale(l);
-  const nums=numberTokens(l.value).filter(n=>paperNums.includes(n));
+  const a=p.qs.find(t=>t.id===l.qid),staleNow=stale(l);
+  const nums=numberTokens(citedExperiment(l,a)?.text||l.value).filter(n=>paperNums.includes(n));
   const chips=nums.length?nums.map(n=>btn('traceNumber',E(n),'numChip',i+'|'+n)).join(''):'<small>正文未找到与引用完全相同的数字（可能已改写），仍可查看引用来源。</small>';
   return `<div class="numberCard ${staleNow?'warning':''}">
-   <small>${l.sec===0?'摘要':'本章'}引用 · Q${p.qs.findIndex(x=>x.id===l.qid)+1} · ${E(types[l.kind]||l.kind)}${staleNow?' · 仍引用上一版结果':''}</small>
+   <small>${l.sec===0?'摘要':'本章'}引用 · ${a?'Q'+(p.qs.indexOf(a)+1):'原问题已删除'} · ${E(types[l.kind]||l.kind)}${staleNow?' · 待复核':l.keep?' · 已保留旧版':''}</small>
    <div class="numChips">${chips}</div>
-   <div class="rline">${btn('traceNumber','查看来源与基线','plain',i)}${staleNow?btn('update','更新为最新','',i):''}${staleNow?btn('keepOld','保留上一版','plain',i):''}</div>
+   <div class="rline">${btn('traceNumber',staleNow?'比较引用与当前结果':'查看来源与基线','plain',i)}</div>
   </div>`}).join('');
  return box('审稿官追问 · 本章数字',cards+tip('点数字可看它来自哪一问、哪次实验和基线；重跑实验后旧引用会在这里提醒，并排核对后由作者决定是否更新。'));
 }
@@ -1861,7 +1885,7 @@ function review(){
  <section class="page"><input aria-label="英文论文标题" data-field="heading" value="${E(p.heading)}" placeholder="Paper title"><h2>${chapterCN[sec]} · ${chapters[sec]}</h2>
  ${cloud&&sec<9?'<div class="revisionBar">'+['精简本节','补强论证','英文润色'].map((t,i)=>btn('revise',t,'',i)).join('')+tip('点选修改建议，可直接发送给 AI 或调整要求。')+'</div>':''}
  <textarea id="paperBody"  aria-label="论文正文" data-field="body" rows="11" placeholder="${prompts[sec]}">${E(p.paper[sec])}</textarea>
- ${p.links.map((l,i)=>l.sec!==sec?'':`<div class="citation ${stale(l)?'warning':''}"><small>Q${p.qs.findIndex(a=>a.id===l.qid)+1} · ${E(types[l.kind])} ${stale(l)?' · 需更新':''}</small>${block(l)}${stale(l)?btn('update','更新引用','',i):''}${btn('detach','转成正文','',i)+btn('unlink','移除','',i)}</div>`).join('')}
+ ${p.links.map((l,i)=>l.sec!==sec?'':`<div class="citation ${stale(l)?'warning':''}"><small>Q${p.qs.findIndex(a=>a.id===l.qid)+1} · ${E(types[l.kind])} ${stale(l)?' · 待复核':''}</small>${block(l)}${stale(l)?btn('traceNumber','核对引用','',i):''}${btn('detach','转成正文','',i)+btn('unlink','移除','',i)}</div>`).join('')}
  <small id="words">${p.paper[sec].match(/\S+/g)?.length||0} words</small><div class="rline">${sec?btn('sec','← 上一章','plain',sec-1):'<span></span>'}${sec<11?btn('sec','下一章 · '+chapterCN[sec+1]+' →','',sec+1):btn('jump','核对与导出 →','','paperChecks')}</div></section>
  <div>${box('从 Q'+getQ()+' 插入',Object.entries(types).filter(([k])=>k!=='tradeoff').map(([k,t])=>btn('insert',t+' ＋','',k)).join('')+tip('引用单独显示，更新时保留手写正文。'))}
  <div id="numberAudit">${numberAudit()}</div><div id="paperChecks"></div>${box('提交前核对',`<div id="gaps">${tip(gaps.length?gaps.slice(0,4).join(' · ')+(gaps.length>4?' …':''):'结构完整，仍需人工核对数学与事实。')}</div>
@@ -2499,17 +2523,15 @@ function bind(){
  if(t.id==='splitIntent'){topicState().intent=t.value;return}
  if(t.id==='fairWeight'){
   const w=Number(t.value);q.fairWeight=w;mark();
-  const rank=tradeoffRank(w),prev=fairLast[q.id]||rank.map(s=>s.name);
-  const moved=rank.filter((s,i)=>prev[i]!==s.name).map(s=>s.name);
-  const topChanged=prev[0]&&prev[0]!==rank[0].name;
+  const rank=tradeoffRank(w),prev=fairLast[q.id]||rank,places=fairPlaces(rank),old=fairPlaces(prev);
+  const moved=rank.filter(s=>places[s.name]!==old[s.name]).map(s=>s.name);
+  const before=tradeoffTop(prev),after=tradeoffTop(rank);
   $('#fairValue').textContent=w+'%';
   if($('#fairEff'))$('#fairEff').textContent='效率 '+(100-w)+'%';
-  $('#fairTop').textContent=rank[0].name;
+  $('#fairTop').textContent=after;
   $('#fairRanking').innerHTML=fairRankingHTML(rank,prev);
-  $('#fairSwap').textContent=topChanged?'首选变化：'+prev[0]+' → '+rank[0].name+'（已高亮名次变化的站点）':(moved.length?'名次变化：'+moved.join('、')+'（已高亮）':'名次未变化');
-  const trans=tradeoffTransitions().slice(1);
-  $('#fairTransitions').innerHTML=trans.length?trans.map(c=>'公平性权重到 <b>'+c.w+'%</b> 时，首选变为 <b>'+E(c.top)+'</b>').join('<br>'):'所有偏好下首选都不变。';
-  fairLast[q.id]=rank.map(s=>s.name);
+  $('#fairSwap').textContent=before!==after?'首选变化：'+before+' → '+after:(moved.length?'名次变化：'+moved.join('、'):'名次未变化');
+  fairLast[q.id]=rank;
   return;
  }
  if(t.dataset.outline!=null){

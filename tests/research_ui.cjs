@@ -31,6 +31,51 @@ const test=async()=>{
   restore(0);assert.equal(q.model.name,undefined);
   q=p.qs[1];assert.equal(turns().length,0);
  }
+ const seed=seeds.find(s=>s.id==='C');
+ p={key:id(),seed,brief:seed.sub,qs:tasks.C.map(t=>question(t,'C')),history:[],paper:chapters.map(()=>''),links:[],checks:[]};
+ const order=[p.qs[2],p.qs[0],p.qs[1]];
+ p.qs=order;
+ p.qs[1].target='列出主要指标和对比结果，说明判断依据与适用范围。';
+ p.qs[2].target='团队自定义的交付物';
+ const outline=localOutline();
+ assert.match(outline[0].target,/新增站点方案表/);
+ assert.match(outline[1].target,/覆盖率、利用率对照表/);
+ assert.equal(outline[2].target,'团队自定义的交付物');
+ q=p.qs[1];q.target='为后续预算约束下的选址提供公平与效率的对照结果';
+ assert.match(localPlans()[0].name,/分区域/);
+ q=p.qs[2];assert.match(localPlans()[0].name,/服务缺口/);
+ q=p.qs[0];assert.match(localPlans()[0].name,/集合覆盖选址/);
+ const tied=planRanking([{bars:[60,60,60]},{bars:[60,60,60]}]);
+ assert.deepEqual(tied.tied,[0,1]);assert.equal(tied.rec,-1);
+ const ranges=tradeoffTransitions();
+ assert.equal(ranges[0].start,0);assert.equal(ranges.at(-1).end,100);
+ assert.equal(tradeoffTop(tradeoffRank(0)),'滨江中心');
+ assert.equal(tradeoffTop(tradeoffRank(100)),'西郊片区');
+ for(let w=0;w<=100;w++){
+  const rank=tradeoffRank(w),best=Math.max(...cDemoSites.map(s=>s.fair*w+s.eff*(100-w)));
+  assert.deepEqual(rank.filter(s=>s.score===rank[0].score).map(s=>s.name).sort(),cDemoSites.filter(s=>s.fair*w+s.eff*(100-w)===best).map(s=>s.name).sort());
+  assert.equal(ranges.find(r=>w>=r.start&&w<=r.end).top,tradeoffTop(rank));
+ }
+ q.fairWeight=0;
+ const chartLink=linkData('tradeoff',q);
+ assert.match(block(chartLink),/公平性权重 0%/);
+ assert.equal(stale(chartLink),false);
+ q.fairWeight=100;assert.equal(stale(chartLink),true);
+ const old={id:'experiment-old',at:1,type:'回归',sig:'original',text:'平均等待时间下降 18%',sensitivity:'与原站点布局比较'};
+ const current={...old,id:'experiment-new',at:2,text:'平均等待时间下降 16%',sensitivity:'与当前站点布局比较'};
+ q.runs=[current,old];q.run=current.id;
+ const legacy={kind:'result',qid:q.id,sec:0,value:old.text,sig:stamp([old.sig,old.id])};
+ assert.equal(citedExperiment(legacy,q).id,old.id);
+ assert.match(citedExperiment(legacy,q).baseline,/与原站点布局比较/);
+ assert.equal(citedExperiment({...legacy,sig:'unknown'},q),undefined);
+ p.paper[0]='人工写的摘要，平均等待时间下降 18%。';p.links=[legacy];
+ let traced='';dialog=(title,body)=>{traced=body};
+ traceNumber(0,'18%');
+ assert.match(traced,/experiment-old/);assert.match(traced,/experiment-new/);
+ assert.match(traced,/18%/);assert.match(traced,/16%/);
+ assert.match(traced,/请先按当前条件完成实验核验/);
+ assert.doesNotMatch(traced,/更新引用为最新/);
+ assert.equal(p.paper[0],'人工写的摘要，平均等待时间下降 18%。');
  cloud=true;
  api={request:async(path,body)=>{
   assert.equal(body.stage,'method');
@@ -41,6 +86,6 @@ const test=async()=>{
  assert.equal(currentTurn().draft.name,'建议模型');
  assert.equal(currentTurn().tokens,30);
  assert.equal(q.model.name,undefined);
- console.log('PASS: six topics, four stages, versions, selection, API mock')
+ console.log('PASS: six topics, four stages, versions, C task routing, weight ranges, citation provenance, API mock')
 };
 assert.ok(src.includes('return app'));eval(src.replace('return app','return ('+test.toString()+')()'));
