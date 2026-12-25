@@ -4568,12 +4568,11 @@ function stageDraft(){
  $('#sheetDialog [data-do=saveStage]').onclick=()=>saveFile('MCM-progress.txt',text)
 }
 function welcome(){
- return `<section class="welcomeGrid"><article class="rbox welcomeMain"><h1>从一道赛题开始</h1><p class="hint">从练习题开始，或粘贴你们的赛题和限制条件。</p>
- ${btn('pick','浏览练习题 →','prime')}${btn('library','历年题库','plain')}
- <label class="rf" for="intake">已有自己的题目？</label><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴题面，或写下你的研究问题…">${E(intake)}</textarea>
- <div class="rline"><div>${btn('begin',intake.trim()?'建立项目，开始拆题 →':'建立自定义项目')}
- <label class="rb plain">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label></div>${btn('projects','打开项目或导入备份','plain')}</div></article>
- <section class="rbox welcomeGuide"><h2>项目流程</h2><ol>${steps.map((step,i)=>`<li style="--stage:${crew[i].accent}"><b>${step}</b><small>${stageOutput[i]}</small></li>`).join('')}</ol></section></section>`
+ return `<article class="crew-board startBoard"><div class="rline"><strong>共享黑板</strong>${btn('api',cloud?'AI 已连接':'配置 AI','plain')}</div>
+ <h1>选择或导入赛题</h1><p class="hint">直接选题即可开始。也可以导入或粘贴自己的题面。</p><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴赛题，或描述你要解决的问题、已有数据和限制条件…">${E(intake)}</textarea>
+ <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label>${btn('pick','从题库选题','plain')}</div>
+ ${btn('begin',intake.trim()?'建立项目，开始拆题 →':'选择题目开始 →','prime')}
+ ${btn('projects','打开项目或导入备份','plain')}</article>`
 }
 function cue(){
  if(view==='home'||view==='review')return '';
@@ -4676,8 +4675,8 @@ async function writeScript(){
 }
 
 function top(){
- if(!p||picking)return '';
- const pr=progress(),active=view==='home'?next():routes.indexOf(view);
+ if(picking)return '';
+ const pr=progress(),active=view==='home'?(flight&&flight.pid===p?.key?flight.role:next()):routes.indexOf(view);
  return `<nav id="trace" aria-label="建模流程">${steps.map((v,i)=>`<button type="button" style="--t:${crew[i].accent}" class="${i===active?'here':''}" ${i===active?'aria-current="step"':''} data-do="step" data-val="${i}"><b>0${i+1}</b><span>${v}</span><small>${pr[i]===100?'已完成':pr[i]+'%'}</small>${meter(pr[i])}</button>`).join('')}</nav>`
 }
 function nav(){
@@ -4689,10 +4688,14 @@ function draw(){
  $('#viewSwitch').dataset.active=paper?'paper':'model';
  document.querySelectorAll('[data-view-btn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewBtn===$('#viewSwitch').dataset.active)));
  desk.dataset.page=view;
- const content=`<div class="workMain">${cue()}<div id="discussion">${p&&!picking&&view!=='home'&&session().open?panel():''}</div>${({home,topic,method,build,review}[view])()}</div>`;
- desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+(p&&!picking?`<div class="workGrid">${content}${collaborationBoard()}</div>`:content)+`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
+ const end=`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
+ if(view==='home'){
+  desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+home()+end;
+  return;
+ }
+ const content=`<div class="workMain">${cue()}<div id="discussion">${p&&!picking&&session().open?panel():''}</div>${({topic,method,build,review}[view])()}</div>`;
+ desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+(p&&!picking?`<div class="workGrid">${content}${collaborationBoard()}</div>`:content)+end;
 }
-
 
 function cost(events){
  const ext=events.filter(e=>e.external);
@@ -4726,14 +4729,28 @@ function collaborationBoard(){
 }
 function refreshCollaboration(){const el=$('#collaboration');if(el&&p&&!picking)el.outerHTML=collaborationBoard()}
 function home(){
- if(!p)return welcome();
- const pr=progress(),focus=next(),done=pr.every(n=>n===100);
- const activeQ=(focus===1?p.qs.find(a=>!locked(a)):focus===2?p.qs.find(a=>!ready(a)):null)||q;
- const todo=['核对题面，确认每一问的交付物。','比较本问的方案，选用后确认公式和假设。','准备求解条件，计算并核验结果。','逐章修改，检查引用后导出。'];
- const qrows=p.qs.map((a,i)=>`<div class="questionRow"><div><b>Q${i+1}</b><strong>${E(a.title||'待命名')}</strong>${a.target?`<small>${E(a.target)}</small>`:''}</div><span class="${ready(a)?'done':''}">${ready(a)?'已核验':a.run&&!fresh(a)?'结果待更新':locked(a)?'模型已确认':completeTask(a)?'待建模':'待拆题'}</span>${btn('openQ','打开 Q'+(i+1),'',i)}</div>`).join('');
- return `<article class="rbox workHero"><div class="rline"><small>已完成 ${pr.filter(v=>v===100).length} / 4 个阶段</small>${btn('custom','新项目','plain')}</div>
- <h1>${E(p.seed.title)}</h1><div class="heroNext"><div><b>${done?'论文已核对':steps[focus]}</b><p>${E(done?'可以再次打开论文检查或导出。':todo[focus])}</p>${!done&&focus>0&&focus<3?`<small>Q${p.qs.indexOf(activeQ)+1} · ${E(activeQ.title)}</small>`:''}</div>${nextBtn(focus,done?'检查与导出':'继续'+steps[focus])}</div></article>
- ${box('子问题进度',qrows)}`
+ const f=flight&&flight.pid===p?.key?flight:null;
+ const pr=progress(),focus=f?.role??next(),events=projectEvents(),done=pr.every(n=>n===100);
+ const activeQ=p&&(focus===1?p.qs.find(a=>!locked(a)):focus===2?p.qs.find(a=>!ready(a)):null)||q;
+ const todo=['阅读赛题，明确每一问需要交付什么。','比较候选方案，选用后核对自动填入的公式和假设。','按模型选择推导、代入、仿真或数据分析，核对结果。','生成初稿，逐章修改，核对后导出。'];
+ const node=i=>{
+ const a=crew[i],active=focus===i&&(!done||!!f),ev=events.filter(e=>e.role===i);
+ const owners=team?.members.filter(m=>m.roles.includes(a.id)).map(m=>m.name).join('、');
+ return `<button class="crew-node ${active?'current':''}" data-agent-role="${a.id}" data-do="step" data-val="${i}" style="--accent:${a.accent};--p:${pr[i]}">
+ <span class="crew-orb"><span class="crew-orb-core">${h.agentGlyph(a.id)}</span></span><span class="crew-plate">
+ <span class="rline"><strong>${names[i]}</strong><small>0${i+1}</small></span>
+ <span class="crew-task">${steps[i]}　·　${f?.role===i?'分析中':pr[i]===100?'已完成':active?'当前任务':pr[i]?'待继续':'待命'}</span>
+ ${meter(pr[i])}<span class="rline"><small>${E(!p?['明确要回答的问题','找到计算规律','计算并比较误差','检查结论依据'][i]:(owners?owners+' · ':'')+cost(ev))}</small><b>${pr[i]}%</b></span></span></button>`};
+ return `<section class="crew-stage">${h.crewStreams()}<div class="crew-col crew-col-left">${node(0)+node(2)}</div>
+ ${!p?welcome():`<article class="crew-board"><div class="rline"><strong>共享黑板</strong>${tag(done?'已核对':f?'正在协作':'第 0'+(focus+1)+' 步','good')}</div>
+ <h1>${done?'论文已核对':E(p.seed.title)}</h1>
+ <div class="focusPanel"><small>当前重点 · 0${focus+1} ${steps[focus]} · ${names[focus]}</small><strong>${f?'协作进行中':pr[focus]===100?'本步已完成':pr[focus]?'继续当前步骤':'从这里开始'}</strong><p>${E(f?f.text:todo[focus])}</p></div>
+ <div class="bnote">${f&&events[0]?.note?E(events[0].note.slice(0,110)):`<b>Q${p.qs.indexOf(activeQ)+1}　${E(activeQ.title)}</b><br>${E(activeQ.model.name||'尚未选定模型')} · ${activeQ.runs.length} 次实验`}</div>
+ ${f?tag('正在处理 · '+names[f.role],'good'):nextBtn(next(),done?'检查与导出':'继续'+steps[next()])}
+ <div class="rline"><small>已完成 ${pr.filter(v=>v===100).length} / 4 步</small>${btn('custom','＋ 新项目','ai')+btn('library','历年题库 ↗','plain')}</div></article>`}
+ <div class="crew-col crew-col-right">${node(1)+node(3)}</div></section>
+ ${!p?'<div class="startFoot">确定研究问题　→　查文献、推公式　→　编程验证　→　撰写与审稿</div>':box('协作时间轴 · 谁在做什么',timeline(events.slice(0,5)),`<div>${tag(cost(events))}${btn('history','全部记录与版本 →')}</div>`)}
+ ${p?box('子问题进度',p.qs.map((a,i)=>`<div class="rline item">${btn('openQ','Q'+(i+1)+'　'+E(a.title),'plain',i)}${tag(E(a.owner||'未分工')+' · '+(ready(a)?'已核验':!fresh(a)&&a.run?'结果待更新':locked(a)?'模型已确认':'待建模'))}</div>`).join('')):''}`
 }
 let picking=false;
 let pickReasons={};
