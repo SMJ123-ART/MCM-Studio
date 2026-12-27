@@ -65,6 +65,11 @@ const test=async()=>{
  assert.match(block(chartLink),/Equity weight/);
  assert.equal(stale(chartLink),false);
  q.fairWeight=100;assert.equal(stale(chartLink),true);
+ p.links=[{...chartLink,sec:6}];
+ let ccard=conclusionCard(p.links[0],0);
+ assert.match(ccard,/子问题/);assert.match(ccard,/参数版本/);assert.match(ccard,/实验记录/);assert.match(ccard,/图表/);
+ assert.match(ccard,/Table 1/);assert.match(ccard,/只更新此条/);assert.match(ccard,/只影响本结论，论文正文不改写/);
+ assert.match(ccard,/公平性权重已变化/);
  const old={id:'experiment-old',at:1,type:'回归',sig:'original',text:'平均等待时间下降 18%',sensitivity:'与原站点布局比较'};
  const current={...old,id:'experiment-new',at:2,text:'平均等待时间下降 16%',sensitivity:'与当前站点布局比较'};
  q.runs=[current,old];q.run=current.id;

@@ -484,3 +484,22 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 
 .linked.tradeoffLinked{white-space:normal}
 #sheetDialog .manuscript .tradeoffLinked{white-space:normal}
+
+/* 论文阁：结论绑定卡 */
+.citation.conclusionCard{padding:15px 16px;background:#f5f3ec;border:1px solid #ded8cb;border-left:4px solid #3f7f7e;border-radius:10px;margin:14px 0;color:#2b2520}
+.citation.conclusionCard.warning{background:#fff1d6;border-color:#e0b76d;border-left-color:#c27a16}
+.conclusionHead{margin-bottom:8px}
+.conclusionHead b{color:#231c16;font-size:15px}
+.conclusionBody{margin:8px 0 10px}
+.conclusionBody .linked{font-size:14px;color:#2c2620}
+.bindingMeta{display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px 10px;margin:10px 0 8px;padding:10px 12px;background:#ece8dd;border-radius:8px;font-size:13px;line-height:1.55}
+.bindingMeta dt{color:#6f6457;font-weight:600;margin:0}
+.bindingMeta dd{margin:0;color:#302922;overflow-wrap:anywhere}
+.bindingMeta code{font:11px/1.35 var(--font-mono);background:#ddd7c8;color:#463b30;padding:1px 5px;border-radius:4px;white-space:nowrap}
+.conclusionWarning{margin:8px 0;padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.6}
+.conclusionCard .rline{gap:8px;flex-wrap:wrap}
+.conclusionCard .rb{padding:5px 9px;font-size:12px}
+#desk[data-page=review] .page .conclusionCard .rb{color:#26303c;background:#ede8db}
+#desk[data-page=review] .page .conclusionCard .rb.prime{background:#c9e36b;color:#1c2410}
+#desk[data-page=review] .page .conclusionCard .rb.warn{background:#ffd98a;color:#4d3204}
+@media(max-width:600px){.bindingMeta{grid-template-columns:1fr}.bindingMeta dt{margin-top:4px}}

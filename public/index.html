@@ -3286,6 +3286,25 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 
 .linked.tradeoffLinked{white-space:normal}
 #sheetDialog .manuscript .tradeoffLinked{white-space:normal}
+
+/* 论文阁：结论绑定卡 */
+.citation.conclusionCard{padding:15px 16px;background:#f5f3ec;border:1px solid #ded8cb;border-left:4px solid #3f7f7e;border-radius:10px;margin:14px 0;color:#2b2520}
+.citation.conclusionCard.warning{background:#fff1d6;border-color:#e0b76d;border-left-color:#c27a16}
+.conclusionHead{margin-bottom:8px}
+.conclusionHead b{color:#231c16;font-size:15px}
+.conclusionBody{margin:8px 0 10px}
+.conclusionBody .linked{font-size:14px;color:#2c2620}
+.bindingMeta{display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px 10px;margin:10px 0 8px;padding:10px 12px;background:#ece8dd;border-radius:8px;font-size:13px;line-height:1.55}
+.bindingMeta dt{color:#6f6457;font-weight:600;margin:0}
+.bindingMeta dd{margin:0;color:#302922;overflow-wrap:anywhere}
+.bindingMeta code{font:11px/1.35 var(--font-mono);background:#ddd7c8;color:#463b30;padding:1px 5px;border-radius:4px;white-space:nowrap}
+.conclusionWarning{margin:8px 0;padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.6}
+.conclusionCard .rline{gap:8px;flex-wrap:wrap}
+.conclusionCard .rb{padding:5px 9px;font-size:12px}
+#desk[data-page=review] .page .conclusionCard .rb{color:#26303c;background:#ede8db}
+#desk[data-page=review] .page .conclusionCard .rb.prime{background:#c9e36b;color:#1c2410}
+#desk[data-page=review] .page .conclusionCard .rb.warn{background:#ffd98a;color:#4d3204}
+@media(max-width:600px){.bindingMeta{grid-template-columns:1fr}.bindingMeta dt{margin-top:4px}}
 </style></head>
 <body data-view="model" data-task="hub">
   <a class="skip-link" href="#modelView">跳到建模工作区</a>
@@ -6113,6 +6132,67 @@ function setDataset(k){
 
 
 const types={model:'模型',formula:'公式',result:'求解结果',sensitivity:'验证',tradeoff:'权重演示图',refs:'文献来源'};
+const shortSig=s=>s?String(s).slice(0,14):'—';
+function parameterSummary(kind,a){
+ if(kind==='model'||kind==='formula')return (a.model?.name||'未命名模型')+' · 模型版本';
+ if(kind==='refs')return '文献/来源引用';
+ if(kind==='tradeoff'){const w=tradeoffWeight(a);return '公平性权重 '+w+'% · 效率 '+(100-w)+'%'}
+ const mode=solutionMode(a);
+ if(mode==='table'){
+  const d=p.datasets?.[a.data],parts=[engines[a.engine]||a.engine||'观测数据'];
+  if(d)parts.push('数据：'+d.name);else if(a.source)parts.push('来源：'+a.source);else if(a.external)parts.push('外部记录');
+  if(a.xExpr||a.yExpr)parts.push('表达式：'+(a.xExpr||a.x||'默认')+'/'+(a.yExpr||a.y||'默认'));
+  if(a.weight!=null&&a.weight!=='')parts.push('权重：'+a.weight+'%');
+  if(a.delta!=null&&a.delta!=='')parts.push('扰动：'+a.delta+'%');
+  return parts.join(' · ');
+ }
+ if(mode==='sim')return '情景仿真 · '+[a.expression,a.bindings,a.sweep].filter(Boolean).join(' · ');
+ if(mode==='param')return '题面参数 · '+[a.expression,a.bindings].filter(Boolean).join(' · ');
+ if(mode==='proof')return '解析推导 · '+(a.model?.name||'');
+ return '模型 · '+(a.model?.name||'未命名');
+}
+function linkParam(l,a){
+ if(l.param)return l.param;
+ if(l.kind==='tradeoff')return {sig:stamp([l.w??50]),summary:'公平性权重 '+(l.w??50)+'% · 效率 '+(100-(l.w??50))+'%'};
+ if(l.kind==='refs')return {sig:'',summary:'文献/来源引用'};
+ return {sig:'',summary:(l.kind==='model'||l.kind==='formula'?'模型版本':'参数版本')+'（旧版引用未存明细）'};
+}
+function staleReason(l){
+ const a=p.qs.find(t=>t.id===l.qid);
+ if(!a)return '原子问题已删除，结论失去来源';
+ if(l.kind==='tradeoff'){
+  const w=tradeoffWeight(a);
+  return w!==l.w?'公平性权重已变化：论文记录 '+(l.w??'—')+'% → 当前 '+w+'%':'';
+ }
+ const param=linkParam(l,a);
+ if(['result','sensitivity'].includes(l.kind)){
+  if(param.sig&&param.sig!==sig(a))return '参数版本已变化：'+shortSig(param.sig)+' → '+shortSig(sig(a));
+  if(!ready(a)||!fresh(a))return '当前实验尚未重新核验';
+  const cur=latest(a);
+  if(l.experiment?.id&&cur?.id!==l.experiment.id)return '有新的实验记录：'+(l.experiment.at?time(l.experiment.at):'旧记录')+' → '+(cur?.at?time(cur.at):'当前记录');
+  if(source(l.kind,a)!==l.value)return '结论内容与最新结果不同';
+  return citationChanged(l)?'绑定内容与当前记录不同':'';
+ }
+ if(l.sig!==linkKey(l.kind,a))return l.kind==='refs'?'参考文献已更新':'绑定内容与当前模型不同';
+ if(l.kind!=='refs'&&source(l.kind,a)!==l.value)return '绑定内容与当前内容不同';
+ return citationChanged(l)?'绑定内容与当前记录不同':'';
+}
+function chartBindingLabel(l){
+ if(l.kind==='tradeoff')return '权重排名图 + Table 1（四行敏感性表）';
+ if(l.kind==='result')return l.rows?.length?('结果图/表 · '+l.rows.length+' 行'):'数值结果（无表格行）';
+ if(l.kind==='sensitivity')return '敏感性/验证对照（文本）';
+ if(l.kind==='formula'||l.kind==='model')return '公式/模型（无图表）';
+ return '文献引用（无图表）';
+}
+function runRecordLabel(l,a){
+ if(l.kind==='tradeoff')return '权重演示 · 非实验记录';
+ if(['result','sensitivity'].includes(l.kind)){
+  const exp=citedExperiment(l,a)||l.experiment;
+  if(!exp)return '未记录（旧版引用）';
+  return experimentLabel(exp)+(l.experiment?.id?' · 记录 '+String(l.experiment.id).slice(-6):'');
+ }
+ return '模型/文献记录';
+}
 function source(kind,a){
  if(kind==='tradeoff')return p&&p.seed.id==='C'&&a?tradeoffSnapshot(a).text:'';
  const m=a?.model||{},r=a&&latest(a);
@@ -6133,7 +6213,8 @@ function linkData(kind,a){
  if(kind==='tradeoff'){
   if(!p||p.seed.id!=='C')throw Error('权重演示目前只适用于 C 题');
   const snap=tradeoffSnapshot(a);
-  return {kind,qid:a.id,value:snap.text,sig:stamp([snap.w]),sites:snap.rank,w:snap.w}
+  return {kind,qid:a.id,value:snap.text,sig:stamp([snap.w]),sites:snap.rank,w:snap.w,
+   param:{sig:stamp([snap.w]),summary:parameterSummary(kind,a)}}
  }
  if(['result','sensitivity'].includes(kind)&&!fresh(a))throw Error('请先按当前条件重新求解');
  const value=source(kind,a);
@@ -6141,6 +6222,7 @@ function linkData(kind,a){
  if(!value)throw Error('请先补充对应内容');
  const run=['result','sensitivity'].includes(kind)?latest(a):null;
  return {kind,qid:a.id,value,sig:linkKey(kind,a),rows:kind==='result'?run.rows.slice(0,10):[],
+  param:{sig:kind==='refs'?stamp([p.refs||'']):sig(a),summary:parameterSummary(kind,a)},
   ...(run?{experiment:{id:run.id,at:run.at,type:run.type,baseline:baselineNote(run,kind),text:kind==='result'?run.text:run.sensitivity}}:{})}
 }
 function insert(kind){
@@ -6188,6 +6270,9 @@ function traceNumber(i,num){
  dialog('审稿官追问 · '+(num||'数字来源'),`<div class="bnote"><b>所在章节：</b>${E(chapterCN[l.sec])} · ${E(chapters[l.sec])}${num?'　<b>数字：</b>'+E(num):''}</div>
  <dl class="traceInfo">
   <dt>来源</dt><dd>${idx>=0?'Q'+(idx+1)+'　'+E(a.title):'（原问题已删除）'} · ${E(types[l.kind]||l.kind)}</dd>
+  <dt>参数版本</dt><dd><code>${E(shortSig(linkParam(l,a).sig))}</code> · ${E(linkParam(l,a).summary||'—')}</dd>
+  <dt>实验记录</dt><dd>${E(runRecordLabel(l,a))}</dd>
+  <dt>图表</dt><dd>${E(chartBindingLabel(l))}</dd>
   ${requiresRun?`<dt>原实验</dt><dd>${exp?E(experimentLabel(exp)):'旧引用未保留可匹配的实验记录'}</dd>
   <dt>原基线/对照</dt><dd>${exp?E(exp.baseline):'请按引用内容核对'}</dd>`:''}
   <dt>论文引用内容</dt><dd><pre>${E(l.value)}</pre></dd>
@@ -6212,18 +6297,36 @@ function numberAudit(){
   </div>`}).join('');
  return box('审稿官追问 · 本章数字',cards+tip('点数字可看它来自哪一问、哪次实验和基线；重跑实验后旧引用会在这里提醒，并排核对后由作者决定是否更新。'));
 }
+function conclusionCard(l,i){
+ const a=p.qs.find(t=>t.id===l.qid),changed=citationChanged(l),kept=!!l.keep,affected=changed&&!kept;
+ const reason=changed?staleReason(l):'',param=linkParam(l,a);
+ const status=kept&&changed?'已保留旧版（与当前不同）':affected?'受影响 · 待复核':'已绑定 · 与当前一致';
+ const runLabel=runRecordLabel(l,a),chartLabel=chartBindingLabel(l);
+ return `<article class="citation conclusionCard ${affected?'warning':''}" data-conclusion="${i}">
+ <div class="rline conclusionHead"><b>结论 #${i+1}</b>${tag(status,affected?'warn':kept&&changed?'':'good')}</div>
+ <div class="conclusionBody">${block(l)}</div>
+ <dl class="bindingMeta">
+  <dt>子问题</dt><dd>${a?'Q'+(p.qs.indexOf(a)+1)+' · '+E(a.title):'原问题已删除'}</dd>
+  <dt>参数版本</dt><dd title="${E(param.sig||'')}"><code>${E(shortSig(param.sig))}</code> ${E(param.summary||'—')}</dd>
+  <dt>实验记录</dt><dd>${E(runLabel)}</dd>
+  <dt>图表</dt><dd>${E(chartLabel)}</dd>
+ </dl>
+ ${changed?`<div class="warning conclusionWarning">${affected?E(reason||'参数或实验已变化'):'已选择保留论文中的版本。'}——只影响本结论，论文正文不改写。</div>`:''}
+ <div class="rline"><div>${btn('traceNumber',affected?'核对来源与当前值':'查看来源与基线','plain',i)}${affected?btn('update','只更新此条','prime',i):''}${affected?btn('keepOld','保留这一版','plain',i):''}</div><div>${btn('detach','转成正文','plain',i)+btn('unlink','移除','plain',i)}</div></div>
+ </article>`;
+}
 function review(){
  const outdated=p.links.filter(stale),gaps=issues();
  return paperTools()+`<div class="rline title"><h2>正文编辑</h2><div>${btn('snap','存版本')+btn('previewPaper','预览全文')+btn('html','导出 HTML')+btn('print','打印 / PDF')}</div></div>
  ${reviewDocument().length?'<div class="warning">'+E(reviewDocument().join(' · '))+(reviewDocument().some(v=>v.includes('数字'))?btn('verifyNumbers','人工核对数字'):'')+'</div>':''}
- ${outdated.length?`<div class="warning">${outdated.length} 处引用已过期。请打开橙色标记章节，核对后手动更新。</div>`:''}
+ ${outdated.length?`<div class="warning rline"><span><b>参数或实验变化影响 ${outdated.length} 条结论</b>：${outdated.map(l=>'Q'+(p.qs.findIndex(x=>x.id===l.qid)+1)+' '+E(types[l.kind]||l.kind)).join('、')}。只标记这些结论，论文正文保持原样。</span>${btn('sec','查看第一条受影响结论','plain',outdated[0].sec)}</div>`:''}
  <div class="paperGrid"><aside class="rbox"><h2>论文目录</h2>${chapters.map((c,i)=>btn('sec',(p.links.some(l=>l.sec===i&&stale(l))?'● ':valid(p.paper[i])||p.links.some(l=>l.sec===i)?'✓ ':'')+chapterCN[i],'wide '+(sec===i?'on ':'')+(p.links.some(l=>l.sec===i&&stale(l))?'warn':''),i)).join('')}</aside>
  <section class="page"><input aria-label="英文论文标题" data-field="heading" value="${E(p.heading)}" placeholder="Paper title"><h2>${chapterCN[sec]} · ${chapters[sec]}</h2>
  ${cloud&&sec<9?'<div class="revisionBar">'+['精简本节','补强论证','英文润色'].map((t,i)=>btn('revise',t,'',i)).join('')+tip('点选修改建议，可直接发送给 AI 或调整要求。')+'</div>':''}
  <textarea id="paperBody"  aria-label="论文正文" data-field="body" rows="11" placeholder="${prompts[sec]}">${E(p.paper[sec])}</textarea>
- ${p.links.map((l,i)=>l.sec!==sec?'':`<div class="citation ${stale(l)?'warning':''}"><small>Q${p.qs.findIndex(a=>a.id===l.qid)+1} · ${E(types[l.kind])} ${stale(l)?' · 待复核':''}</small>${block(l)}${stale(l)?btn('traceNumber','核对引用','',i):''}${btn('detach','转成正文','',i)+btn('unlink','移除','',i)}</div>`).join('')}
+ ${p.links.map((l,i)=>l.sec!==sec?'':conclusionCard(l,i)).join('')}
  <small id="words">${p.paper[sec].match(/\S+/g)?.length||0} words</small><div class="rline">${sec?btn('sec','← 上一章','plain',sec-1):'<span></span>'}${sec<11?btn('sec','下一章 · '+chapterCN[sec+1]+' →','',sec+1):btn('jump','核对与导出 →','','paperChecks')}</div></section>
- <div>${box('从 Q'+getQ()+' 插入',Object.entries(types).filter(([k])=>k!=='tradeoff').map(([k,t])=>btn('insert',t+' ＋','',k)).join('')+tip('引用单独显示，更新时保留手写正文。'))}
+ <div>${box('把结论绑定到本章',Object.entries(types).filter(([k])=>k!=='tradeoff').map(([k,t])=>btn('insert',t+' ＋','',k)).join('')+tip('每条结论记录子问题、参数版本、实验记录和图表；参数变化只标记受影响结论，不会改写整篇正文。'))}
  <div id="numberAudit">${numberAudit()}</div><div id="paperChecks"></div>${box('提交前核对',`<div id="gaps">${tip(gaps.length?gaps.slice(0,4).join(' · ')+(gaps.length>4?' …':''):'结构完整，仍需人工核对数学与事实。')}</div>
  ${checks.map((c,i)=>`<label class="tick"><input type="checkbox" data-check="${i}" ${p.checks[i]?'checked':''}> ${c}</label>`).join('')}${btn('audit','运行检查')+btn('finish','确认定稿','prime')}`)}</div></div>`
 }
