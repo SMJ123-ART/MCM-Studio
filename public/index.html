@@ -3283,6 +3283,9 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 .paperTable th,.paperTable td{padding:8px 10px;border-bottom:1px solid #d8d2c6;text-align:left}
 .paperTable thead th{border-top:2px solid #2b2b2b;border-bottom:1px solid #2b2b2b;font-weight:700}
 .paperTable tbody tr:last-child td{border-bottom:2px solid #2b2b2b}
+
+.linked.tradeoffLinked{white-space:normal}
+#sheetDialog .manuscript .tradeoffLinked{white-space:normal}
 </style></head>
 <body data-view="model" data-task="hub">
   <a class="skip-link" href="#modelView">跳到建模工作区</a>
@@ -4716,7 +4719,8 @@ function draw(){
  $('#viewSwitch').dataset.active=paper?'paper':'model';
  document.querySelectorAll('[data-view-btn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewBtn===$('#viewSwitch').dataset.active)));
  desk.dataset.page=view;
- const end=`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
+ const base=document.querySelector('meta[name="mcm-base"]')?.content||'';
+ const end=`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${api.hosted&&base?`<a href="${base}/offline/" target="_blank" rel="noopener">离线备份</a>`:''}${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
  if(view==='home'){
   desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+home()+end;
   return;
@@ -6017,12 +6021,12 @@ function tradeoffSVG(rank,w){
  const rows=rank.map((s,i)=>{
   const y=32+i*30,top=s.score===rank[0].score,place=rank.findIndex(t=>t.score===s.score)+1;
   return `<text x="8" y="${y}" font-size="12" fill="#222">${place}. ${E(tradeoffEnName(s.name))}</text>`+
-   `<rect x="124" y="${y-12}" width="320" height="14" fill="#eef1f4"/>`+
-   `<rect x="124" y="${y-12}" width="${(s.score*3.2).toFixed(1)}" height="14" fill="${top?'#35617f':'#9fb3c4'}"/>`+
-   `<text x="454" y="${y}" font-size="12" fill="#222">${s.score.toFixed(2)}</text>`+
-   `<text x="500" y="${y}" font-size="10" fill="#666">equity ${s.fair} / efficiency ${s.eff}</text>`;
+   `<rect x="165" y="${y-12}" width="300" height="14" fill="#eef1f4"/>`+
+   `<rect x="165" y="${y-12}" width="${(s.score*3).toFixed(1)}" height="14" fill="${top?'#35617f':'#9fb3c4'}"/>`+
+   `<text x="476" y="${y}" font-size="12" fill="#222">${s.score.toFixed(2)}</text>`+
+   `<text x="520" y="${y}" font-size="10" fill="#666">equity ${s.fair} / efficiency ${s.eff}</text>`;
  }).join('');
- return `<svg viewBox="0 0 600 ${42+rank.length*30}" width="100%" role="img" aria-label="Candidate site ranking under different equity weights">${rows}<text x="8" y="${34+rank.length*30}" font-size="11" fill="#555">Current parameters: equity weight ${w}% / efficiency ${100-w}%; illustrative candidate sites</text></svg>`;
+ return `<svg viewBox="0 0 680 ${42+rank.length*30}" width="100%" role="img" aria-label="Candidate site ranking under different equity weights">${rows}<text x="8" y="${34+rank.length*30}" font-size="11" fill="#555">Current parameters: equity weight ${w}% / efficiency ${100-w}%; illustrative candidate sites</text></svg>`;
 }
 function tradeoffEnHTML(){
  const byName=Object.fromEntries(cDemoSites.map(s=>[s.name,s]));
@@ -6854,7 +6858,7 @@ function act(k,v){
  }
 }
 function plain(text){return text.replace(/<sub>([^<>]+)<\/sub>/g,'_{$1}').replace(/<sup>([^<>]+)<\/sup>/g,'^{$1}').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/<\/span><span class="den">/g,') / (').replace(/<span class="num">/g,'(').replace(/<\/span><\/span>/g,')').replace(/<\/?(sub|sup|i|span)( class="frac")?>/g,'')}
-const printCSS=`.manuscript{font:12pt/1.55 Georgia,serif;color:#181818;max-width:760px;margin:auto;overflow-wrap:anywhere}.manuscript h1{text-align:center}.manuscript section>div,.linked{white-space:pre-wrap}.manuscript section{margin:1em 0}.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center}.den{border-top:1px solid}.plot{break-inside:avoid}.plot>div{display:grid;grid-template-columns:25% 1fr 20%;gap:10px;align-items:center}.plot i{display:block;border-bottom:5px solid #587ca4}.manuscript h2{break-after:avoid}.manuscript section:first-of-type:has(+section){break-after:page}.paperSensitivity p{margin:.6em 0}.paperTable{width:100%;border-collapse:collapse;font:10.5pt/1.45 Georgia,serif;margin:10px 0 14px}.paperTable th,.paperTable td{padding:6px 8px;border-bottom:1px solid #999;text-align:left}.paperTable thead th{border-top:1.5px solid #222;border-bottom:1px solid #222}.paperTable tbody tr:last-child td{border-bottom:1.5px solid #222}`;
+const printCSS=`.manuscript{font:12pt/1.55 Georgia,serif;color:#181818;max-width:760px;margin:auto;overflow-wrap:anywhere}.manuscript h1{text-align:center}.manuscript section>div,.linked{white-space:pre-wrap}.manuscript section{margin:1em 0}.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center}.den{border-top:1px solid}.plot{break-inside:avoid}.plot>div{display:grid;grid-template-columns:25% 1fr 20%;gap:10px;align-items:center}.plot i{display:block;border-bottom:5px solid #587ca4}.manuscript h2{break-after:avoid}.manuscript section:first-of-type:has(+section){break-after:page}.paperSensitivity p{margin:.6em 0}.paperTable{width:100%;border-collapse:collapse;font:10.5pt/1.45 Georgia,serif;margin:10px 0 14px}.paperTable th,.paperTable td{padding:6px 8px;border-bottom:1px solid #999;text-align:left}.paperTable thead th{border-top:1.5px solid #222;border-bottom:1px solid #222}.paperTable tbody tr:last-child td{border-bottom:1.5px solid #222}.linked.tradeoffLinked{white-space:normal}.paperSensitivity{padding-top:2px}`;
 function bind(){
  document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]'),pt=e.target.closest('#desk [data-problem-id]');
