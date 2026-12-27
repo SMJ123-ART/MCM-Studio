@@ -7,9 +7,9 @@
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000)
 
-**在线体验：** https://lucas-gap-releases-commons.trycloudflare.com/mcm/
+**在线体验（稳定 HTTPS，独立公网地址，不走隧道）：** https://8.162.1.248/mcm/
 
-> 访客直接进入 `/mcm/try/`，从空白工作区开始；团队注册/登录在 `/mcm/login`。当前为 Cloudflare 快速隧道地址，隧道重启后域名可能变化；以 README 与部署文档为准。
+> 访客直接进入 `/mcm/try/`，从空白工作区开始；团队注册/登录在 `/mcm/login`。服务器使用 Let's Encrypt 签发的 IP HTTPS 证书（到期自动续期），直接访问阿里云服务器 443 端口，不再依赖 Cloudflare 临时隧道。旧的 trycloudflare 地址仅作历史备查。
 
 **离线备份：**
 - 访客版页面右下角有「离线备份」入口，或直接打开 `/mcm/offline/` 使用单文件离线版（不依赖服务器，数据存浏览器本地）。

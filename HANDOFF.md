@@ -2,7 +2,7 @@
 
 # MCM Studio 开发交接说明
 
-这份包包含 MCM Studio 的完整前后端源码、离线题库、测试和部署示例，不包含服务器上的运行数据、密钥、账号和发布凭据。线上站点：<https://lucas-gap-releases-commons.trycloudflare.com/mcm/>（依赖服务器上的 cloudflared 隧道，见文末）。
+这份包包含 MCM Studio 的完整前后端源码、离线题库、测试和部署示例，不包含服务器上的运行数据、密钥、账号和发布凭据。线上站点：<https://8.162.1.248/mcm/>（服务器 443 端口 + Let's Encrypt IP HTTPS 证书，自动续期，不依赖隧道）。
 
 ## 目录
 
