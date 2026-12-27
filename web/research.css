@@ -465,3 +465,19 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
  .questionRow>div{grid-column:1/-1}.questionLabel{display:none}
  #trace button span{text-align:center;white-space:normal}
 }
+
+/* 全文预览：白底纸张，避免深底深字 */
+#sheetDialog .manuscript{background:#fffdf7;color:#221b16;padding:clamp(18px,3vw,36px);border-radius:8px;max-height:70dvh;overflow:auto;font:16px/1.75 Georgia,serif;text-align:left;max-width:100%}
+#sheetDialog .manuscript h1,#sheetDialog .manuscript h2,#sheetDialog .manuscript h3{color:#1b1511}
+#sheetDialog .manuscript h1{font-size:26px;text-align:center;margin:0 0 18px}
+#sheetDialog .manuscript h2{font-size:19px;margin:18px 0 8px}
+#sheetDialog .manuscript section>div{white-space:pre-wrap;color:#221b16}
+#sheetDialog .manuscript .linked{color:#221b16}
+#sheetDialog .manuscript .linked p{margin:8px 0}
+#sheetDialog .manuscript .linked svg{max-width:100%;height:auto;background:#fff;border:1px solid #e5e0d5;border-radius:4px;margin:8px 0}
+#sheetDialog .manuscript .paperSensitivity p{margin:.65em 0}
+#sheetDialog .manuscript .paperTable{width:100%;border-collapse:collapse;font:14px/1.55 Georgia,serif;color:#221b16;margin:10px 0 14px}
+.paperTable{width:100%;border-collapse:collapse;font:14px/1.55 Georgia,serif;color:#221b16;margin:10px 0 14px}
+.paperTable th,.paperTable td{padding:8px 10px;border-bottom:1px solid #d8d2c6;text-align:left}
+.paperTable thead th{border-top:2px solid #2b2b2b;border-bottom:1px solid #2b2b2b;font-weight:700}
+.paperTable tbody tr:last-child td{border-bottom:2px solid #2b2b2b}

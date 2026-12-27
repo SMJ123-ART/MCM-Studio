@@ -61,7 +61,8 @@ const test=async()=>{
  }
  q.fairWeight=0;
  const chartLink=linkData('tradeoff',q);
- assert.match(block(chartLink),/公平性权重 0%/);
+ assert.match(block(chartLink),/Table 1\. Scores for Old Town and West District at four equity weights/);
+ assert.match(block(chartLink),/Equity weight/);
  assert.equal(stale(chartLink),false);
  q.fairWeight=100;assert.equal(stale(chartLink),true);
  const old={id:'experiment-old',at:1,type:'回归',sig:'original',text:'平均等待时间下降 18%',sensitivity:'与原站点布局比较'};

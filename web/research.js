@@ -327,8 +327,19 @@ function welcome(){
  return `<article class="crew-board startBoard"><div class="rline"><strong>共享黑板</strong>${btn('api',cloud?'AI 已连接':'配置 AI','plain')}</div>
  <h1>选择或导入赛题</h1><p class="hint">直接选题即可开始。也可以导入或粘贴自己的题面。</p><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴赛题，或描述你要解决的问题、已有数据和限制条件…">${E(intake)}</textarea>
  <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label>${btn('pick','从题库选题','plain')}</div>
- ${btn('begin',intake.trim()?'建立项目，开始拆题 →':'选择题目开始 →','prime')}
+ ${btn('tryC','一键体验充电站案例 →','prime')}
+ ${btn('begin',intake.trim()?'建立项目，开始拆题 →':'建立自定义项目','plain')}
  ${btn('projects','打开项目或导入备份','plain')}</article>`
+}
+function startChargingDemo(){
+ const seed=copy(seeds.find(x=>x.id==='C')||seeds[2]);
+ create(seed);
+ p.qs.forEach((a,i)=>{if(!valid(a.target)&&deliverables.C?.[i])a.target=deliverables.C[i]});
+ p.confirmed=digest();
+ p.datasets={...(p.datasets||{}),'充电站示例数据':{name:'充电站示例数据（演示 · 区域覆盖率/利用率）',text:sample.C}};
+ q=p.qs[0];
+ log(0,'载入充电站体验案例 · 3 问，附示例数据');
+ go('method');
 }
 function cue(){
  if(view==='home'||view==='review')return '';
@@ -359,6 +370,7 @@ function cue(){
 }
 function jumpTo(id){
  const el=$('#'+id);
+ if(id==='sitingDemo'&&q)q.sitingDemoOpen=true;
  if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'start'});if(id==='paperBody')el.focus({preventScroll:true})}
 }
 
@@ -1509,8 +1521,9 @@ const solveWays={
 function solutionMode(a){return a.solveMode||(a.data||a.external?'table':'')}
 function nonTable(a){return ['proof','param','sim'].includes(solutionMode(a))}
 function recommendWay(a){
- const t=[a.model.name,a.model.limit,a.title].join(' ');
- if(bound(a)||/回归|拟合|观测|预测|TOPSIS|regression/i.test(t))return 'table';
+ const t=[a.model.name,a.model.limit,a.title,a.target,a.model.formula].join(' ');
+ if(/MILP|混合整数|整数规划|线性规划|集合覆盖|选址|布局优化|argmax|argmin|s\.t\./i.test(t))return 'table';
+ if(bound(a)||/回归|拟合|观测|预测|TOPSIS|regression|评价|排序|排名|对照|覆盖率|利用率|缺口|归因|相关性|指标/i.test(t))return 'table';
  if(/仿真|模拟|情景|simulation|scenario/i.test(t))return 'sim';
  if(/推导|证明|解析|derive|prove/i.test(t))return 'proof';
  return /[0-9]/.test(p.brief)||a.model.formula?.includes('=')?'param':'proof'
@@ -1533,7 +1546,8 @@ function solveChooser(){
  const alternatives=Object.entries(solveWays).filter(([k])=>k!==rec);
  const ways='<details class="solveAlternatives"><summary>选择其他求解方式</summary><div class="wayGrid">'+alternatives.map(([k,[title,help]])=>btn('way','<span><strong>'+title+'</strong><small>'+help+'</small></span> →','way',k)).join('')+'</div></details>';
  const title='Q'+getQ()+' · 选择求解方式';
- const chooser=`<div class="bnote solveRecommendation"><div><small>${d?'AI 建议':'按当前模型推荐'}</small><h3>${solveWays[rec][0]}</h3><p>${E(d?.why||solveWays[rec][1])}</p></div>${btn('way','使用'+solveWays[rec][0]+' →','prime',rec)}</div>`+
+ const optimization=/MILP|混合整数|整数规划|线性规划|集合覆盖|选址|布局优化/i.test([q.model.name,q.model.formula,q.title].join(' '));
+ const chooser=`<div class="bnote solveRecommendation"><div><small>${d?'AI 建议':'按当前模型推荐'}</small><h3>${solveWays[rec][0]}</h3><p>${E(d?.why||solveWays[rec][1])}</p>${optimization?'<small>约束优化/选址模型需要候选方案、成本和预算等数据：先用表格整理输入，工作台内置计算器不直接求解通用 MILP，求解结果可导出到外部求解器复核。</small>':''}</div>${btn('way','使用'+solveWays[rec][0]+' →','prime',rec)}</div>`+
  ways+(cloud?'<details class="solveAlternatives"><summary>让 AI 协助准备条件</summary>'+tip('点击后发送题面、任务及模型，可能计费。')+btn('suggestWay',flight?'正在分析…':'生成求解草案','ai')+'</details>':btn('api','连接 AI 准备求解条件','plain'));
  return '<div class="topicFlow">'+box(title,locked(q)?chooser:'<details class="solveAlternatives"><summary>先预览求解方式</summary>'+tip('可先探索。确认模型和核验结果后，即可引用到论文。')+chooser+'</details>')+'</div>'
 }
@@ -1737,16 +1751,36 @@ function tradeoffSnapshot(a){
   '示例候选站点数据，仅用于演示权重对排序的影响。';
  return {w,rank,text};
 }
+const tradeoffEnSite={'老城社区':'Old Town','西郊片区':'West District','大学城':'University District','滨江中心':'Riverside Center','工业园':'Industrial Park','高铁新城':'High-speed Rail New Town','南湖片区':'South Lake District'};
+const tradeoffEnName=n=>tradeoffEnSite[n]||n;
 function tradeoffSVG(rank,w){
  const rows=rank.map((s,i)=>{
   const y=32+i*30,top=s.score===rank[0].score,place=rank.findIndex(t=>t.score===s.score)+1;
-  return `<text x="8" y="${y}" font-size="12" fill="#222">${place}. ${E(s.name)}</text>`+
+  return `<text x="8" y="${y}" font-size="12" fill="#222">${place}. ${E(tradeoffEnName(s.name))}</text>`+
    `<rect x="124" y="${y-12}" width="320" height="14" fill="#eef1f4"/>`+
    `<rect x="124" y="${y-12}" width="${(s.score*3.2).toFixed(1)}" height="14" fill="${top?'#35617f':'#9fb3c4'}"/>`+
    `<text x="454" y="${y}" font-size="12" fill="#222">${s.score.toFixed(2)}</text>`+
-   `<text x="500" y="${y}" font-size="10" fill="#666">公平 ${s.fair}/效率 ${s.eff}</text>`;
+   `<text x="500" y="${y}" font-size="10" fill="#666">equity ${s.fair} / efficiency ${s.eff}</text>`;
  }).join('');
- return `<svg viewBox="0 0 600 ${42+rank.length*30}" width="100%" role="img" aria-label="公平性与效率权重变化下的候选站点排名">${rows}<text x="8" y="${34+rank.length*30}" font-size="11" fill="#555">当前参数：公平性权重 ${w}% / 效率 ${100-w}%；示例候选站点</text></svg>`;
+ return `<svg viewBox="0 0 600 ${42+rank.length*30}" width="100%" role="img" aria-label="Candidate site ranking under different equity weights">${rows}<text x="8" y="${34+rank.length*30}" font-size="11" fill="#555">Current parameters: equity weight ${w}% / efficiency ${100-w}%; illustrative candidate sites</text></svg>`;
+}
+function tradeoffEnHTML(){
+ const byName=Object.fromEntries(cDemoSites.map(s=>[s.name,s]));
+ const old=byName['老城社区'],west=byName['西郊片区'],uni=byName['大学城'];
+ if(!old||!west||!uni)return '';
+ const sc=(s,w)=>(s.fair*w+s.eff*(100-w))/100;
+ const rows=[50,63,64,70].map(w=>{const o=sc(old,w),we=sc(west,w);return {w,o,we,top:we>o?'West District':'Old Town'}});
+ const r50=rows[0],r63=rows[1],r64=rows[2],r70=rows[3];
+ const lead63=(r63.o-r63.we).toFixed(2),lead64=(r64.we-r64.o).toFixed(2),margin70=(r70.we-r70.o).toFixed(2),margin50=(r50.o-sc(uni,50)).toFixed(2);
+ return `<div class="paperSensitivity">
+ <p><strong>Sensitivity to the equity weight.</strong> The composite score is a weighted average of equity and efficiency. With equal weights, Old Town ranks first with ${r50.o.toFixed(2)} points, ${margin50==='1.00'?'one point':margin50+' points'} ahead of University District. Table 1 reports the scores and the first choice at four equity weights.</p>
+ <p><strong>Table 1. Scores for Old Town and West District at four equity weights</strong></p>
+ <table class="paperTable"><thead><tr><th>Equity weight</th><th>Old Town</th><th>West District</th><th>First choice</th></tr></thead><tbody>
+ ${rows.map(x=>`<tr><td>${x.w}%</td><td>${x.o.toFixed(2)}</td><td>${x.we.toFixed(2)}</td><td>${x.top}</td></tr>`).join('')}
+ </tbody></table>
+ <p>The ranking reverses between 63% and 64%. Old Town leads by ${lead63} points at 63%, but West District leads by ${lead64} at 64%. Giving equity a 70% weight widens the margin to ${margin70} points.</p>
+ <p><strong>Implications for site selection</strong><br>The choice depends on the city's priorities. These illustrative scores do not establish the best feasible site. Before committing funds, planners should verify construction costs, demand and the additional coverage each site would provide.</p>
+ </div>`;
 }
 function fairPlaces(rank){return Object.fromEntries(rank.map(s=>[s.name,rank.findIndex(t=>t.score===s.score)+1]))}
 function fairRankingHTML(rank,prev=rank){
@@ -1774,7 +1808,7 @@ function tradeoffUI(a){
 }
 function build(){
  const mode=solutionMode(q);
- const demo=p.seed.id==='C'&&cTask(q.title)==='siting'?'<details class="rbox" id="sitingDemo"><summary>演示工具 · 公平与效率权重</summary>'+tradeoffUI(q)+'</details>':'';
+ const demo=p.seed.id==='C'&&cTask(q.title)==='siting'?'<details class="rbox" id="sitingDemo"'+(q.sitingDemoOpen?' open':'')+'><summary>演示工具 · 公平与效率权重</summary>'+tradeoffUI(q)+'</details>':'';
  const work=nonTable(q)?standaloneBuild(mode):mode==='table'?tableBuild():solveChooser();
  return (demo?'<div class="stageExtras">'+btn('jump','打开选址权重演示','plain','sitingDemo')+'</div>':'')+work+demo
 }
@@ -1849,7 +1883,7 @@ function insert(kind){
  const l=linkData(kind,q);
  dialog('插入'+types[kind]+' · Q'+getQ(),`<div class="bnote">${kind==='formula'?formula(l.value):E(l.value)}</div><label class="rf">目标章节<select id="dest">${options(chapters,view==='review'?sec:({model:4,formula:4,result:5,sensitivity:6,refs:9})[kind])}</select></label>${btn('link','插入并保留来源','prime',kind)}`)
 }
-const block=l=>l.kind==='tradeoff'?`<div class="linked tradeoffLinked">${tradeoffSVG(l.sites||[],l.w??50)}<p>${E(l.value)}</p></div>`:`<div class="linked">${l.kind==='formula'?formula(l.value):E(l.value)}${l.rows?.length?chart(l):''}</div>`;
+const block=l=>l.kind==='tradeoff'?`<div class="linked tradeoffLinked">${tradeoffSVG(l.sites||[],l.w??50)}${tradeoffEnHTML()}</div>`:`<div class="linked">${l.kind==='formula'?formula(l.value):E(l.value)}${l.rows?.length?chart(l):''}</div>`;
 function paperHTML(){
  return `<article class="manuscript"><h1>${E(p.heading)}</h1>${p.paper.map((t,i)=>{
  const list=p.links.filter(l=>l.sec===i);
@@ -2415,8 +2449,9 @@ function act(k,v){
  case 'askPick':return dialog('AI 推荐理由',tip('将这道练习题的简报、示例指标和你填写的团队条件提交给已配置的服务，产生一次 API 调用。')+'<textarea id="conditions" rows="3" maxlength="500" placeholder="团队擅长的方法、已有数据与时间限制"></textarea>'+btn('pickRequest','生成推荐理由','prime'));
  case 'pickRequest':return assess();
  case 'create':picking=false;return create(preview);
+ case 'tryC':return startChargingDemo();
  case 'begin':{
- const text=intake.trim();if(!text){$('#intake').focus();return toast('先粘贴或导入题面，再建立项目。')}
+ const text=intake.trim();if(!text){$('#intake').focus();return toast('先粘贴或导入题面，再建立项目；也可以点「一键体验充电站案例」。')}
  picking=false;create({id:'自选',title:text.split(/\n/)[0].slice(0,36),statement:text,tasks:splitPrompt(text)});
  intake='';return}
  case 'focusWork':{const el=$('[data-field="'+v+'"]');if(el?.closest('details'))el.closest('details').open=true;el?.focus();return el?.scrollIntoView({block:'center'})}
@@ -2533,8 +2568,9 @@ function act(k,v){
  const l=linkData('tradeoff',q);
  const old=p.links.find(x=>x.kind==='tradeoff'&&x.qid===q.id&&x.sec===6);
  if(old){delete old.keep;Object.assign(old,l)}else p.links.push({...l,sec:6});
+ q.sitingDemoOpen=true;
  log(2,'插入权重敏感性图 · Q'+getQ()+' → 敏感性与验证');
- mark();draw();return toast('已把权重图和当前参数插入论文「Sensitivities & Validation」章节');
+ mark();draw();return toast('已把权重图和英文敏感性表插入论文「Sensitivities & Validation」章节，可继续调参');
  }
  case 'traceNumber':{const [idx,num]=String(v).split('|');return traceNumber(Number(idx),num)}
  case 'keepOld':{const l=p.links[i];if(!l)return;l.keep=true;mark();modal.close();toast('已保留上一版数值，可随时在审稿官追问中更新');return draw()}
@@ -2558,7 +2594,7 @@ function act(k,v){
  }
 }
 function plain(text){return text.replace(/<sub>([^<>]+)<\/sub>/g,'_{$1}').replace(/<sup>([^<>]+)<\/sup>/g,'^{$1}').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/<\/span><span class="den">/g,') / (').replace(/<span class="num">/g,'(').replace(/<\/span><\/span>/g,')').replace(/<\/?(sub|sup|i|span)( class="frac")?>/g,'')}
-const printCSS=`.manuscript{font:12pt/1.55 Georgia,serif;color:#181818;max-width:760px;margin:auto;overflow-wrap:anywhere}.manuscript h1{text-align:center}.manuscript section>div,.linked{white-space:pre-wrap}.manuscript section{margin:1em 0}.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center}.den{border-top:1px solid}.plot{break-inside:avoid}.plot>div{display:grid;grid-template-columns:25% 1fr 20%;gap:10px;align-items:center}.plot i{display:block;border-bottom:5px solid #587ca4}.manuscript h2{break-after:avoid}.manuscript section:first-of-type:has(+section){break-after:page}`;
+const printCSS=`.manuscript{font:12pt/1.55 Georgia,serif;color:#181818;max-width:760px;margin:auto;overflow-wrap:anywhere}.manuscript h1{text-align:center}.manuscript section>div,.linked{white-space:pre-wrap}.manuscript section{margin:1em 0}.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center}.den{border-top:1px solid}.plot{break-inside:avoid}.plot>div{display:grid;grid-template-columns:25% 1fr 20%;gap:10px;align-items:center}.plot i{display:block;border-bottom:5px solid #587ca4}.manuscript h2{break-after:avoid}.manuscript section:first-of-type:has(+section){break-after:page}.paperSensitivity p{margin:.6em 0}.paperTable{width:100%;border-collapse:collapse;font:10.5pt/1.45 Georgia,serif;margin:10px 0 14px}.paperTable th,.paperTable td{padding:6px 8px;border-bottom:1px solid #999;text-align:left}.paperTable thead th{border-top:1.5px solid #222;border-bottom:1px solid #222}.paperTable tbody tr:last-child td{border-bottom:1.5px solid #222}`;
 function bind(){
  document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]'),pt=e.target.closest('#desk [data-problem-id]');
