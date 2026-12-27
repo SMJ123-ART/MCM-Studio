@@ -1752,7 +1752,7 @@ function tradeoffSnapshot(a){
   '示例候选站点数据，仅用于演示权重对排序的影响。';
  return {w,rank,text};
 }
-const tradeoffEnSite={'老城社区':'Old Town','西郊片区':'West District','大学城':'University District','滨江中心':'Riverside Center','工业园':'Industrial Park','高铁新城':'High-speed Rail New Town','南湖片区':'South Lake District'};
+const tradeoffEnSite={'老城社区':'Old Town','西郊片区':'West District','大学城':'University District','滨江中心':'Riverside Center','工业园':'Industrial Park','高铁新城':'High-speed Rail','南湖片区':'South Lake District'};
 const tradeoffEnName=n=>tradeoffEnSite[n]||n;
 function tradeoffSVG(rank,w){
  const rows=rank.map((s,i)=>{
@@ -2022,7 +2022,6 @@ function conclusionCard(l,i){
  const runLabel=runRecordLabel(l,a),chartLabel=chartBindingLabel(l);
  return `<article class="citation conclusionCard ${affected?'warning':''}" data-conclusion="${i}">
  <div class="rline conclusionHead"><b>结论 #${i+1}</b>${tag(status,affected?'warn':kept&&changed?'':'good')}</div>
- <div class="conclusionBody">${block(l)}</div>
  <dl class="bindingMeta">
   <dt>子问题</dt><dd>${a?'Q'+(p.qs.indexOf(a)+1)+' · '+E(a.title):'原问题已删除'}</dd>
   <dt>参数版本</dt><dd title="${E(param.sig||'')}"><code>${E(shortSig(param.sig))}</code> ${E(param.summary||'—')}</dd>
@@ -2030,6 +2029,7 @@ function conclusionCard(l,i){
   <dt>图表</dt><dd>${E(chartLabel)}</dd>
  </dl>
  ${changed?`<div class="warning conclusionWarning">${affected?E(reason||'参数或实验已变化'):'已选择保留论文中的版本。'}——只影响本结论，论文正文不改写。</div>`:''}
+ <div class="conclusionBody">${block(l)}</div>
  <div class="rline"><div>${btn('traceNumber',affected?'核对来源与当前值':'查看来源与基线','plain',i)}${affected?btn('update','只更新此条','prime',i):''}${affected?btn('keepOld','保留这一版','plain',i):''}</div><div>${btn('detach','转成正文','plain',i)+btn('unlink','移除','plain',i)}</div></div>
  </article>`;
 }
