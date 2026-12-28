@@ -4404,7 +4404,7 @@ function localBook(){
  return saved
 }
 let h,E,api,toast,crew,team,remote=false,cloud=false,version=0,status='',timer,dirty=false,sending=false,blocked=false;
-let book={projects:[],events:[]},p,q,view='home',preview=seeds[2],sec=0,flight=null;
+let book={projects:[],events:[]},p,q,view='home',preview=seeds[0],sec=0,flight=null;
 const projectEvents=()=>book.events.filter(e=>e.pid===p?.key||String(e.pid).startsWith('preview-'));
 const question=(title='',seed='')=>({id:id(),title,model:{},runs:[],engine:seed==='A'?'reg':'top',x:1,y:2,label:0,weight:50,dx:'max',dy:'BDEF'.includes(seed)&&seed?'min':'max',delta:10});
 const getQ=()=>p?.qs.indexOf(q)+1;
@@ -4661,8 +4661,8 @@ function stageDraft(){
 function welcome(){
  return `<article class="crew-board startBoard"><div class="rline"><strong>共享黑板</strong>${btn('api',cloud?'AI 已连接':'配置 AI','plain')}</div>
  <h1>选择或导入赛题</h1><p class="hint">直接选题即可开始。也可以导入或粘贴自己的题面。</p><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴赛题，或描述你要解决的问题、已有数据和限制条件…">${E(intake)}</textarea>
- <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label>${btn('pick','从题库选题','plain')}</div>
- ${btn('tryC','一键体验充电站案例 →','prime')}
+ <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label></div>
+ ${btn('pick','从题库选题 →','prime')}
  ${btn('begin',intake.trim()?'建立项目，开始拆题 →':'建立自定义项目','plain')}
  ${btn('projects','打开项目或导入备份','plain')}</article>`
 }
@@ -7153,7 +7153,7 @@ function act(k,v){
  case 'projects':return projectList();
  case 'api':return settings();
  case 'library':modal.close();return h.openLibrary();
- case 'pick':picking=true;preview=seeds[2];return go('topic');
+ case 'pick':picking=true;if(!preview||!seeds.some(s=>s.id===preview.id))preview=seeds[0];return go('topic');
  case 'cancelPick':picking=false;return go(p?'topic':'home');
  case 'step':picking=false;return useStep(i);
  case 'preview':preview=seeds.find(s=>s.id===v);return draw();
