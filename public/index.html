@@ -10066,6 +10066,24 @@ return app
     ecology: [a => `${a}的生态响应与情景模拟`, (a, b) => `${a} × ${b}：生态—经济权衡与情景分析`],
     policy: [a => `${a}的政策效果评估与方案比较`, (a, b) => `${a} × ${b}：治理比较与政策模拟`]
   };
+  const TOPIC_SINGLE_TITLES = {
+    predict: [a => `${a}的可解释预测与稳健性检验`, a => `${a}：小样本冷启动与跨场景迁移`],
+    optim: [a => `${a}的多目标优化与资源配置`, a => `${a}：不确定条件下的鲁棒方案对比`],
+    evaluate: [a => `${a}的综合评价与干预优先级`, a => `${a}：权重敏感性与排序稳健性`],
+    simulate: [a => `${a}的系统演化与情景仿真`, a => `${a}：参数扰动与长期情景推演`],
+    network: [a => `${a}的网络结构与关键节点`, a => `${a}：关键节点识别与干预策略`],
+    ecology: [a => `${a}的生态响应与情景模拟`, a => `${a}：多情景生态—经济权衡`],
+    policy: [a => `${a}的政策效果评估与方案比较`, a => `${a}：政策组合比较与执行成本`]
+  };
+  const TOPIC_SINGLE_FOCUS = {
+    predict: ['可解释预测与稳健性检验', '小样本冷启动与跨场景迁移'],
+    optim: ['多目标优化与资源配置', '不确定条件下的鲁棒方案对比'],
+    evaluate: ['综合评价与干预优先级', '权重敏感性与排序稳健性'],
+    simulate: ['系统演化与情景仿真', '参数扰动与长期情景推演'],
+    network: ['网络结构与关键节点', '关键节点识别与干预策略'],
+    ecology: ['生态响应与情景模拟', '多情景生态—经济权衡'],
+    policy: ['政策效果评估与方案比较', '政策组合比较与执行成本']
+  };
   const TOPIC_CASE = { predict: 'A', optim: 'B', evaluate: 'C', simulate: 'E', network: 'F', ecology: 'E', policy: 'F' };
   const TOPIC_METHODS = {
     predict: [
@@ -10182,14 +10200,20 @@ return app
       const first = index === 0 ? picked[0] : picked[picked.length - 1];
       const second = index === 0 ? picked[Math.min(1, picked.length - 1)] : picked[0];
       const a = topiScene(first.title), b = topiScene(second.title);
-      const title = index === 0 ? TOPIC_TITLES[primary][0](a) : TOPIC_TITLES[primary][1](a, b);
-      let sub = `根据你选的 ${basis} 推荐的原创赛题`;
+      const single = picked.length === 1 || a === b;
+      const focus = TOPIC_SINGLE_FOCUS[primary][index];
+      const title = single ? TOPIC_SINGLE_TITLES[primary][index](a) : (index === 0 ? TOPIC_TITLES[primary][0](a) : TOPIC_TITLES[primary][1](a, b));
+      let sub = `基于你选的 ${basis} 的衍生练习（非官方题）`;
       if (hint) sub = `${sub} · 思路：${hint.slice(0, 30)}`;
       if (sub.length > 120) sub = sub.slice(0, 118) + '…';
       const ta = (first.tags || ['核心'])[0], tb = (second.tags || ['方法']).slice(-1)[0];
-      const tension = (index === 0 ? meta.tensionTpl : meta.secondTpl).replace('{a}', first.title).replace('{b}', second.title).replace('{ta}', ta).replace('{tb}', tb);
+      const tension = single
+        ? `围绕「${first.title}」的${ta}问题，把重点改为「${focus}」，在保留原场景的同时重新界定数据与验证。`
+        : (index === 0 ? meta.tensionTpl : meta.secondTpl).replace('{a}', first.title).replace('{b}', second.title).replace('{ta}', ta).replace('{tb}', tb);
       const names = picked.map(t => `${t.id}《${t.title}》`).join('、');
-      let background = index === 0
+      let background = single
+        ? `本题是基于你选中的 ${names} 的衍生练习（非官方原题，也不代表官方命题方向）：保留原题场景背景，把重点改为「${focus}」。需要重新界定数据范围、假设、变量与验证方式，不能直接照搬原题结论或数据。`
+        : index === 0
         ? `本题由你选中的 ${names} 衍生：以「${first.title}」为主场景（建模提示：${first.note || ''}），并借鉴「${second.title}」的方法视角（${second.note || ''}）。新题要求把这些思路迁移到新的数据与约束中，自行说明变量、评价指标与验证方式。`
         : `本题参考你选中的 ${names}：把「${first.title}」与「${second.title}」的核心问题放到同一框架下——一边关注「${first.title}」（${first.note || ''}），另一边强调「${second.title}」（${second.note || ''}）。要求参赛队自行界定边界、数据口径、标准与可复现实验。`;
       if (hint) background += ` 本版按你的补充思路「${hint.slice(0, 80)}」调整了方向（${meta.type}）。`;
@@ -10198,7 +10222,7 @@ return app
         type: meta.type, typeEn: meta.typeEn,
         title: title.length > 60 ? title.slice(0, 58) + '…' : title, sub,
         paperShort: meta.paperShort + (index === 1 ? ' II' : ''),
-        paperTitle: meta.paperShort + (index === 1 ? ' II' : '') + ': A Cross-Scenario Modeling Study',
+        paperTitle: meta.paperShort + (index === 1 ? ' II' : '') + ': ' + (single ? 'A Derived Extension Study' : 'A Cross-Scenario Modeling Study'),
         enName: meta.enName, enTension: meta.enTension,
         score: Math.max(80, meta.score - index), radar: meta.radar.slice(),
         metrics: meta.metrics.map(m => m.slice()),
@@ -10248,7 +10272,7 @@ return app
     box.hidden = ids.length === 0;
     if (!ids.length) return;
     const many = allGenerated().length > 0;
-    box.innerHTML = `<span class="kb-picked-count">已选 <b>${ids.length}</b> 道感兴趣的历年题</span><span class="kb-picked-ids">${ids.map(esc).join(' · ')} · 将据此推荐 2 道新选题</span><span class="kb-picked-actions"><button type="button" class="btn-lime-sm" id="kbGenerate">${many ? '按所选再推荐 2 道 →' : '根据所选推荐新选题 →'}</button><button type="button" class="btn-line-sm" id="kbClearPick">清空</button></span>`;
+    box.innerHTML = `<span class="kb-picked-count">已选 <b>${ids.length}</b> 道感兴趣的历年题</span><span class="kb-picked-ids">${ids.map(esc).join(' · ')} · 将据此生成 2 道衍生练习（非官方题）</span><span class="kb-picked-actions"><button type="button" class="btn-lime-sm" id="kbGenerate">${many ? '按所选再生成 2 道衍生练习 →' : '根据所选生成衍生练习 →'}</button><button type="button" class="btn-line-sm" id="kbClearPick">清空</button></span>`;
   }
 
   function renderGenBox() {
@@ -10288,16 +10312,16 @@ return app
         ${Array.isArray(p.tasks) && p.tasks.length ? `<ol class="kb-gen-tasks">${p.tasks.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
         <p class="kb-gen-methods">推荐方法：${(p.methods || []).map(m => esc(m.name)).join(' · ')}</p>
         <div class="kb-gen-actions">
-          <button type="button" class="btn-lime-sm" data-adopt-topic="${esc(p.id)}">采用为新赛题 →</button>
+          <button type="button" class="btn-lime-sm" data-adopt-topic="${esc(p.id)}">作为练习采用 →</button>
           <button type="button" class="btn-line-sm" data-edit-topic="${esc(p.id)}">修改</button>
           <button type="button" class="btn-line-sm" data-remove-topic="${esc(p.id)}">移除</button>
         </div>
       </article>`;
     };
-    box.innerHTML = `<div class="kb-gen-head"><b>根据所选推荐的新选题 · ${list.length}</b>${modeLabel ? `<small>${esc(modeLabel)}</small>` : ''}</div>
+    box.innerHTML = `<div class="kb-gen-head"><b>基于所选生成的衍生练习（非官方题） · ${list.length}</b>${modeLabel ? `<small>${esc(modeLabel)}</small>` : ''}</div>
       <div class="kb-hint-row">
         <input id="kbHintInput" type="text" maxlength="300" placeholder="不满意？写下你的思路，例如：更偏优化调度 / 方法简单可复算 / 换成海洋渔业场景" value="${esc(kbHint)}">
-        <button type="button" class="btn-lime-sm" id="kbRegenerate">按这个思路再推荐 →</button>
+        <button type="button" class="btn-lime-sm" id="kbRegenerate">按这个思路再生成 →</button>
       </div>` + list.map(cardHtml).join('');
   }
 
@@ -10312,7 +10336,7 @@ return app
     try {
       let topics = [];
       if (live()) {
-        showToast(hint ? '正在按你的思路重新推荐新选题…' : '正在根据所选历年题推荐新选题…');
+        showToast(hint ? '正在按你的思路重新生成衍生练习…' : '正在根据所选历年题生成衍生练习…');
         const data = await api.generateTopics(ids, hint);
         kbGenMode = data.mode || 'llm';
         topics = data.topics || [];
@@ -10325,7 +10349,7 @@ return app
       renderGenBox();
       const genBox = $('#kbGenBox');
       if (genBox && added.length) genBox.scrollTop = genBox.scrollHeight;
-      showToast(added.length ? `已${hint ? '按你的思路' : ''}推荐 ${added.length} 道新选题，可在上方修改、采用或再推荐` : '没有生成新的选题，请调整所选历史题后重试');
+      showToast(added.length ? `已${hint ? '按你的思路' : ''}生成 ${added.length} 道衍生练习，可在上方修改、采用或重新生成` : '没有生成新的衍生练习，请调整所选历史题后重试');
     } catch (e) {
       showToast(e.message || '生成失败，请重试');
       renderGenBox();

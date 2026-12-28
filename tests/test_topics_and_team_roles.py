@@ -98,6 +98,17 @@ class TopicGenerationTests(unittest.TestCase):
         self.assertEqual(pred[1]["case"], "A")
         self.assertEqual(eco[1]["case"], "E")
 
+    def test_single_topic_derivatives_are_distinct_and_labelled(self):
+        kb = json.loads((Path(__file__).resolve().parents[1] / "tribody" / "knowledge.json").read_text(encoding="utf-8"))
+        one = kb[0]
+        rows = topics.local([one])
+        self.assertEqual(len(rows), 2)
+        self.assertNotEqual(rows[0]["title"], rows[1]["title"])
+        self.assertNotIn(" × ", rows[1]["title"])
+        self.assertNotIn("原创赛题", rows[0]["sub"] + rows[1]["sub"])
+        self.assertIn("衍生练习", rows[0]["sub"])
+        self.assertIn(one["title"], rows[0]["background"])
+
     def test_hint_steers_recommendation(self):
         studio = Studio(self.store, simulation=simulation)
         base = studio.handle("POST", "topics/generate", {"topic_ids": ["2024C", "2023C"]}, False)

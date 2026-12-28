@@ -404,7 +404,30 @@ def _compose_methods(primary, secondary, offset):
     return chosen
 
 
-def _title_for(cat, scene_a, scene_b, second=False, index=0):
+SINGLE_TITLES = {
+    "predict": ["{scene}的可解释预测与稳健性检验", "{scene}：小样本冷启动与跨场景迁移"],
+    "optim": ["{scene}的多目标优化与资源配置", "{scene}：不确定条件下的鲁棒方案对比"],
+    "evaluate": ["{scene}的综合评价与干预优先级", "{scene}：权重敏感性与排序稳健性"],
+    "simulate": ["{scene}的系统演化与情景仿真", "{scene}：参数扰动与长期情景推演"],
+    "network": ["{scene}的网络结构与关键节点", "{scene}：关键节点识别与干预策略"],
+    "ecology": ["{scene}的生态响应与情景模拟", "{scene}：多情景生态—经济权衡"],
+    "policy": ["{scene}的政策效果评估与方案比较", "{scene}：政策组合比较与执行成本"],
+}
+SINGLE_FOCUS = {
+    "predict": ["可解释预测与稳健性检验", "小样本冷启动与跨场景迁移"],
+    "optim": ["多目标优化与资源配置", "不确定条件下的鲁棒方案对比"],
+    "evaluate": ["综合评价与干预优先级", "权重敏感性与排序稳健性"],
+    "simulate": ["系统演化与情景仿真", "参数扰动与长期情景推演"],
+    "network": ["网络结构与关键节点", "关键节点识别与干预策略"],
+    "ecology": ["生态响应与情景模拟", "多情景生态—经济权衡"],
+    "policy": ["政策效果评估与方案比较", "政策组合比较与执行成本"],
+}
+
+
+def _title_for(cat, scene_a, scene_b, second=False, index=0, single=False):
+    if single:
+        title = SINGLE_TITLES[cat][1 if second else 0].format(scene=scene_a)
+        return title if len(title) <= 60 else title[:58] + "…"
     if not second:
         table = {
             "predict": f"{scene_a}的可解释预测与稳健性检验",
@@ -429,8 +452,12 @@ def _title_for(cat, scene_a, scene_b, second=False, index=0):
     return title if len(title) <= 60 else title[:58] + "…"
 
 
-def _background(cat, picked, first, second, tags, second_variant=False):
+def _background(cat, picked, first, second, tags, second_variant=False, single=False, focus=""):
     names = "、".join(f"{t['id']}《{t['title']}》" for t in picked)
+    if single:
+        return (f"本题是基于你选中的 {names} 的衍生练习（非官方原题，也不代表官方命题方向）："
+                f"保留原题场景背景，把重点改为「{focus}」。需要重新界定数据范围、假设、变量与验证方式，"
+                f"不能直接照搬原题结论或数据。")
     if not second_variant:
         return (f"本题由你选中的 {names} 衍生：以「{first['title']}」为主场景"
                 f"（建模提示：{first.get('note', '')}），并借鉴「{second['title']}」的方法视角"
@@ -486,7 +513,9 @@ def _make_problem(picked, categories, index, base_case, hint="", offset=0):
     first = picked[0] if index == 0 else picked[-1]
     second = picked[min(1, len(picked) - 1)] if index == 0 else picked[0]
     scene_a, scene_b = _scene(first["title"]), _scene(second["title"])
-    title = _title_for(primary, scene_a, scene_b, second=(index == 1), index=index)
+    single = len(picked) == 1 or scene_a == scene_b
+    focus = SINGLE_FOCUS[primary][1 if index == 1 else 0]
+    title = _title_for(primary, scene_a, scene_b, second=(index == 1), index=index, single=single)
     tags = []
     for t in picked:
         for tag in t.get("tags") or []:
@@ -499,17 +528,21 @@ def _make_problem(picked, categories, index, base_case, hint="", offset=0):
     basis = "、".join(f"{t['id']}《{t['title']}》" for t in listed)
     if len(picked) > 3:
         basis += f" 等 {len(picked)} 道"
-    sub = f"根据你选的 {basis} 推荐的原创赛题"
+    sub = f"基于你选的 {basis} 的衍生练习（非官方题）"
     if hint:
         sub = f"{sub} · 思路：{hint[:30]}"
     if len(sub) > 120:
         sub = sub[:118] + "…"
-    ta = (first.get("tags") or ["核心"])[0]
-    tb = (second.get("tags") or ["方法"])[-1]
-    template = meta["second_tpl"] if index == 1 else meta["tension_tpl"]
-    tension = template.format(a=first["title"], b=second["title"], ta=ta, tb=tb)
+    tag_list = first.get("tags") or ["核心", "建模"]
+    ta = tag_list[0]
+    tb = tag_list[1] if len(tag_list) > 1 else "方法"
+    if single:
+        tension = f"围绕「{first['title']}」的{ta}问题，把重点改为「{focus}」，在保留原场景的同时重新界定数据与验证。"
+    else:
+        template = meta["second_tpl"] if index == 1 else meta["tension_tpl"]
+        tension = template.format(a=first["title"], b=second["title"], ta=ta, tb=tb)
     paper_short = meta["paper_short"] + (" II" if index == 1 else "")
-    background = _background(primary, picked, first, second, tags, second_variant=(index == 1))
+    background = _background(primary, picked, first, second, tags, second_variant=(index == 1), single=single, focus=focus)
     if hint:
         background += f" 本版按你的补充思路「{hint[:80]}」调整了方向（{meta['type']}）。"
     return dict(
@@ -518,7 +551,7 @@ def _make_problem(picked, categories, index, base_case, hint="", offset=0):
         type=meta["type"], typeEn=meta["typeEn"],
         title=title, sub=sub,
         paperShort=paper_short,
-        paperTitle=f"{paper_short}: A Cross-Scenario Modeling Study",
+        paperTitle=f"{paper_short}: " + ("A Derived Extension Study" if single else "A Cross-Scenario Modeling Study"),
         enName=meta["en_name"], enTension=meta["en_tension"],
         score=max(80, meta["score"] - index), radar=list(meta["radar"]),
         metrics=[list(m) for m in meta["metrics"]],
@@ -556,6 +589,9 @@ LLM_INSTRUCTION = (
     'Do not copy any original problem; create fresh, self-contained tasks with clear Chinese task statements. '
     'A useful pattern is to move methods from one selected problem to another selected scenario, or to combine '
     'two selected scenarios into a new decision problem; cite the selected problem ids as motivation. '
+    'Never repeat the same selected title twice in one title and never combine a scenario with itself. '
+    'If only one historical problem is selected, the two proposals must be two clearly different derivative angles '
+    'of that scenario (not a copy of the original), and sub must say it is a 衍生练习（非官方题） rather than 原创赛题. '
     'Return a single JSON object {"topics":[{...}]} with exactly 2 items, each with keys: '
     'title (Chinese short title, <=24 chars), sub (one Chinese sentence naming the selected ids/titles it is based on), '
     'paperShort (English short title), paperTitle (English full title), enName (English scenario phrase), '
