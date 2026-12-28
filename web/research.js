@@ -1167,7 +1167,7 @@ function method(){
  (p.links.some(stale)?'<div class="warning rline"><span>建模内容变化后，论文里有 '+p.links.filter(stale).length+' 处引用需核对更新，受影响章节已在论文中标黄。</span>'+btn('step','去论文核对 →','warn',3)+'</div>':'')+
  '<details id="manualModel" '+(!chosen&&Object.values(m).some(valid)?'open':'')+'><summary>编辑公式与模型细节</summary><div class="two">'+editor+'</div></details>'+
  '<div class="rline"><div>'+btn('insert','模型 → 论文','plain','model')+btn('insert','公式 → 论文','plain','formula')+btn('snap','存版本','plain')+'</div>'+
- (chosen&&!locked(q)?btn('lock','确认模型，进入求解 →','prime'):'')+'</div>',tag(locked(q)?'已确认':chosen?'待确认':'由你决定',locked(q)?'good':''))+'</div>';
+ (locked(q)?btn('step','下一步：进入求解与验证 →','prime',2):chosen?btn('lock','确认模型，进入求解 →','prime'):'')+'</div>',tag(locked(q)?'已确认':chosen?'待确认':'由你决定',locked(q)?'good':''))+'</div>';
  return (needsReview?'<div class="warning">前问结论已变化，请核对并重新选用建模方案。</div>':'')+
  (chosen&&!needsReview?editorBox+'<details class="rbox comparisonDetails"><summary>回看或更换候选方案</summary>'+proposals+'</details>':proposals+editorBox)+
  planBar()+'<details><summary>多角色会审</summary>'+timeline(projectEvents().filter(e=>e.qid===q.id&&e.meet).slice(0,4))+btn('meet','发起本地会审','ai')+'</details>'
