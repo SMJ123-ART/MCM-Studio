@@ -70,7 +70,7 @@ function localBook(){
  return saved
 }
 let h,E,api,toast,crew,team,remote=false,cloud=false,version=0,status='',timer,dirty=false,sending=false,blocked=false;
-let book={projects:[],events:[]},p,q,view='home',preview=seeds[2],sec=0,flight=null;
+let book={projects:[],events:[]},p,q,view='home',preview=seeds[0],sec=0,flight=null;
 const projectEvents=()=>book.events.filter(e=>e.pid===p?.key||String(e.pid).startsWith('preview-'));
 const question=(title='',seed='')=>({id:id(),title,model:{},runs:[],engine:seed==='A'?'reg':'top',x:1,y:2,label:0,weight:50,dx:'max',dy:'BDEF'.includes(seed)&&seed?'min':'max',delta:10});
 const getQ=()=>p?.qs.indexOf(q)+1;
@@ -2819,7 +2819,7 @@ function act(k,v){
  case 'projects':return projectList();
  case 'api':return settings();
  case 'library':modal.close();return h.openLibrary();
- case 'pick':picking=true;preview=seeds[2];return go('topic');
+ case 'pick':picking=true;if(!preview||!seeds.some(s=>s.id===preview.id))preview=seeds[0];return go('topic');
  case 'cancelPick':picking=false;return go(p?'topic':'home');
  case 'step':picking=false;return useStep(i);
  case 'preview':preview=seeds.find(s=>s.id===v);return draw();
