@@ -105,6 +105,7 @@ class TopicGenerationTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertNotEqual(rows[0]["title"], rows[1]["title"])
         self.assertNotIn(" × ", rows[1]["title"])
+        self.assertNotIn(one["title"], rows[0]["title"] + rows[1]["title"])
         self.assertNotIn("原创赛题", rows[0]["sub"] + rows[1]["sub"])
         self.assertIn("衍生练习", rows[0]["sub"])
         self.assertIn(one["title"], rows[0]["background"])

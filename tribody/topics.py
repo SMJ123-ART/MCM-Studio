@@ -506,16 +506,70 @@ def _steer(picked, ranked, hint):
     return picked, ranked, offset
 
 
+FRESH_SCENES = {
+    "predict": ["城市共享单车骑行需求", "高校宿舍用电负荷", "医院门诊量", "港口集装箱吞吐量", "图书馆借阅需求", "电商退货率"],
+    "optim": ["社区快递柜选址", "景区接驳车调度", "校园共享单车投放", "城市充电站选址", "医院床位分配", "港口泊位调度"],
+    "evaluate": ["城市公园服务", "高校教学质量", "医院科室绩效", "社区养老设施", "新能源补贴政策", "公共图书馆服务"],
+    "simulate": ["城市热岛效应", "流域水资源", "传染病传播", "城市垃圾产量", "景区客流承载", "湿地生态修复"],
+    "network": ["城市地铁网络", "科研合作网络", "供应链风险传播", "社交媒体信息扩散", "校园课程关联", "物流配送网络"],
+    "ecology": ["城市绿地碳汇", "滨海湿地修复", "流域水质变化", "农田生态系统", "渔业资源可持续", "山地森林恢复"],
+    "policy": ["校园 AI 使用规范", "城市交通限行", "新能源汽车补贴", "在线平台治理", "公共卫生干预", "垃圾分类政策"],
+}
+FRESH_FOCUS = {
+    "predict": ["可解释预测与不确定性评估", "小样本迁移与滚动预测"],
+    "optim": ["多目标优化与鲁棒性检验", "预算约束下的优化与方案对比"],
+    "evaluate": ["指标权重评价与排序稳健性", "综合评价与干预优先级"],
+    "simulate": ["参数扰动与情景仿真", "耦合反馈与长期演化模拟"],
+    "network": ["关键节点识别与风险传播", "网络结构优化与干预比较"],
+    "ecology": ["生态—经济权衡与修复情景", "生态承载与长期响应模拟"],
+    "policy": ["政策效果评估与方案比较", "多方博弈与政策情景模拟"],
+}
+THEME_SCENES = [
+    (("电池", "续航", "电量", "充电"), ["电动车冬季续航", "校园移动设备充电需求"]),
+    (("太空", "月球", "电梯", "运输"), ["低空无人机应急配送", "港口集装箱多式联运"]),
+    (("投票", "排名", "体育", "赛事", "赛季"), ["电竞赛事观众投票与排名", "音乐榜单投票数据反演"]),
+    (("建筑", "遮阳", "太阳", "光伏"), ["老旧小区光伏遮阳改造", "校园建筑夏季能耗"]),
+    (("教育", "生成式", "职业"), ["在线教育平台选课行为", "高校 AI 辅助学习政策"]),
+    (("生态", "农业", "食物网", "渔业"), ["城市绿地碳汇", "流域农田生态补偿"]),
+    (("交通", "可达性", "道路"), ["社区公交微循环", "校园共享单车调度"]),
+    (("旅游", "承载力"), ["假日景区客流承载", "城市夜间文旅路线"]),
+    (("网络安全", "隐私", "风险"), ["校园数据隐私治理", "智能设备安全更新策略"]),
+]
+
+
+def _fresh_scenes(picked, cat):
+    blob = " ".join(" ".join([t.get("title", ""), " ".join(t.get("tags") or []), t.get("note", "")]) for t in picked)
+    pool = None
+    for words, scenes in THEME_SCENES:
+        if any(w in blob for w in words):
+            pool = scenes
+            break
+    pool = pool or FRESH_SCENES[cat]
+    base = sum(ord(ch) for t in picked for ch in str(t.get("id", "")))
+    out = []
+    for i in range(2):
+        k = 0
+        while len(out) < 2:
+            cand = pool[(base + i + k) % len(pool)]
+            if cand not in out:
+                out.append(cand)
+                break
+            k += 1
+    return out
+
+
 def _make_problem(picked, categories, index, base_case, hint="", offset=0):
     primary = categories[0]
     secondary = categories[1] if len(categories) > 1 else primary
     meta = CATEGORY_META[primary]
     first = picked[0] if index == 0 else picked[-1]
     second = picked[min(1, len(picked) - 1)] if index == 0 else picked[0]
-    scene_a, scene_b = _scene(first["title"]), _scene(second["title"])
-    single = len(picked) == 1 or scene_a == scene_b
-    focus = SINGLE_FOCUS[primary][1 if index == 1 else 0]
-    title = _title_for(primary, scene_a, scene_b, second=(index == 1), index=index, single=single)
+    fresh = _fresh_scenes(picked, primary)
+    scene = fresh[index]
+    focus = FRESH_FOCUS[primary][index]
+    title = f"{scene}的{focus}" if index == 0 else f"{scene}：{focus}"
+    if len(title) > 60:
+        title = title[:58] + "…"
     tags = []
     for t in picked:
         for tag in t.get("tags") or []:
@@ -533,16 +587,14 @@ def _make_problem(picked, categories, index, base_case, hint="", offset=0):
         sub = f"{sub} · 思路：{hint[:30]}"
     if len(sub) > 120:
         sub = sub[:118] + "…"
+    names = "、".join(f"{t['id']}《{t['title']}》" for t in picked)
     tag_list = first.get("tags") or ["核心", "建模"]
     ta = tag_list[0]
-    tb = tag_list[1] if len(tag_list) > 1 else "方法"
-    if single:
-        tension = f"围绕「{first['title']}」的{ta}问题，把重点改为「{focus}」，在保留原场景的同时重新界定数据与验证。"
-    else:
-        template = meta["second_tpl"] if index == 1 else meta["tension_tpl"]
-        tension = template.format(a=first["title"], b=second["title"], ta=ta, tb=tb)
+    tension = f"在新场景「{scene}」中，需要把所选原题的{ta}等建模思路迁移过来，重点练习「{focus}」，并重新核对数据口径、假设与验证方式。"
     paper_short = meta["paper_short"] + (" II" if index == 1 else "")
-    background = _background(primary, picked, first, second, tags, second_variant=(index == 1), single=single, focus=focus)
+    background = (f"本题是受你选中的 {names} 启发的衍生练习（非官方原题，也不代表官方命题方向）："
+                  f"原题涉及相关建模主题，本题换成新场景「{scene}」，重点练习「{focus}」。"
+                  f"数据、约束和交付物需要重新设定，不能照搬原题结论或数据。")
     if hint:
         background += f" 本版按你的补充思路「{hint[:80]}」调整了方向（{meta['type']}）。"
     return dict(
@@ -551,7 +603,7 @@ def _make_problem(picked, categories, index, base_case, hint="", offset=0):
         type=meta["type"], typeEn=meta["typeEn"],
         title=title, sub=sub,
         paperShort=paper_short,
-        paperTitle=f"{paper_short}: " + ("A Derived Extension Study" if single else "A Cross-Scenario Modeling Study"),
+        paperTitle=f"{paper_short}: A Derived Extension Study",
         enName=meta["en_name"], enTension=meta["en_tension"],
         score=max(80, meta["score"] - index), radar=list(meta["radar"]),
         metrics=[list(m) for m in meta["metrics"]],
@@ -589,9 +641,9 @@ LLM_INSTRUCTION = (
     'Do not copy any original problem; create fresh, self-contained tasks with clear Chinese task statements. '
     'A useful pattern is to move methods from one selected problem to another selected scenario, or to combine '
     'two selected scenarios into a new decision problem; cite the selected problem ids as motivation. '
-    'Never repeat the same selected title twice in one title and never combine a scenario with itself. '
-    'If only one historical problem is selected, the two proposals must be two clearly different derivative angles '
-    'of that scenario (not a copy of the original), and sub must say it is a 衍生练习（非官方题） rather than 原创赛题. '
+    'Never reuse a selected title in a new title or merely append a generic suffix to it; invent a fresh scenario/decision context inspired by the selected methods/tags. '
+    'Never combine a scenario with itself. The two proposals must use two different new scenarios. '
+    'sub must say it is a 衍生练习（非官方题） rather than 原创赛题. '
     'Return a single JSON object {"topics":[{...}]} with exactly 2 items, each with keys: '
     'title (Chinese short title, <=24 chars), sub (one Chinese sentence naming the selected ids/titles it is based on), '
     'paperShort (English short title), paperTitle (English full title), enName (English scenario phrase), '

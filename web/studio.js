@@ -2655,6 +2655,55 @@
     ecology: ['生态响应与情景模拟', '多情景生态—经济权衡'],
     policy: ['政策效果评估与方案比较', '政策组合比较与执行成本']
   };
+  const TOPIC_FRESH_SCENES = {
+    predict: ['城市共享单车骑行需求', '高校宿舍用电负荷', '医院门诊量', '港口集装箱吞吐量', '图书馆借阅需求', '电商退货率'],
+    optim: ['社区快递柜选址', '景区接驳车调度', '校园共享单车投放', '城市充电站选址', '医院床位分配', '港口泊位调度'],
+    evaluate: ['城市公园服务', '高校教学质量', '医院科室绩效', '社区养老设施', '新能源补贴政策', '公共图书馆服务'],
+    simulate: ['城市热岛效应', '流域水资源', '传染病传播', '城市垃圾产量', '景区客流承载', '湿地生态修复'],
+    network: ['城市地铁网络', '科研合作网络', '供应链风险传播', '社交媒体信息扩散', '校园课程关联', '物流配送网络'],
+    ecology: ['城市绿地碳汇', '滨海湿地修复', '流域水质变化', '农田生态系统', '渔业资源可持续', '山地森林恢复'],
+    policy: ['校园 AI 使用规范', '城市交通限行', '新能源汽车补贴', '在线平台治理', '公共卫生干预', '垃圾分类政策']
+  };
+  const TOPIC_FRESH_FOCUS = {
+    predict: ['可解释预测与不确定性评估', '小样本迁移与滚动预测'],
+    optim: ['多目标优化与鲁棒性检验', '预算约束下的优化与方案对比'],
+    evaluate: ['指标权重评价与排序稳健性', '综合评价与干预优先级'],
+    simulate: ['参数扰动与情景仿真', '耦合反馈与长期演化模拟'],
+    network: ['关键节点识别与风险传播', '网络结构优化与干预比较'],
+    ecology: ['生态—经济权衡与修复情景', '生态承载与长期响应模拟'],
+    policy: ['政策效果评估与方案比较', '多方博弈与政策情景模拟']
+  };
+  const TOPIC_THEME_SCENES = [
+    [['电池', '续航', '电量', '充电'], ['电动车冬季续航', '校园移动设备充电需求']],
+    [['太空', '月球', '电梯', '运输'], ['低空无人机应急配送', '港口集装箱多式联运']],
+    [['投票', '排名', '体育', '赛事', '赛季'], ['电竞赛事观众投票与排名', '音乐榜单投票数据反演']],
+    [['建筑', '遮阳', '太阳', '光伏'], ['老旧小区光伏遮阳改造', '校园建筑夏季能耗']],
+    [['教育', '生成式', '职业'], ['在线教育平台选课行为', '高校 AI 辅助学习政策']],
+    [['生态', '农业', '食物网', '渔业'], ['城市绿地碳汇', '流域农田生态补偿']],
+    [['交通', '可达性', '道路'], ['社区公交微循环', '校园共享单车调度']],
+    [['旅游', '承载力'], ['假日景区客流承载', '城市夜间文旅路线']],
+    [['网络安全', '隐私', '风险'], ['校园数据隐私治理', '智能设备安全更新策略']]
+  ];
+  function topiFreshScenes(picked, cat) {
+    const blob = picked.map(t => [t.title, (t.tags || []).join(' '), t.note || ''].join(' ')).join(' ');
+    let pool = null;
+    for (const [words, scenes] of TOPIC_THEME_SCENES) {
+      if (words.some(w => blob.includes(w))) { pool = scenes; break; }
+    }
+    pool = pool || TOPIC_FRESH_SCENES[cat];
+    let base = 0;
+    picked.forEach(t => { for (const ch of String(t.id || '')) base += ch.codePointAt(0); });
+    const out = [];
+    for (let i = 0; i < 2; i++) {
+      let k = 0;
+      while (out.length < 2) {
+        const cand = pool[(base + i + k) % pool.length];
+        if (!out.includes(cand)) { out.push(cand); break; }
+        k++;
+      }
+    }
+    return out;
+  }
   const TOPIC_CASE = { predict: 'A', optim: 'B', evaluate: 'C', simulate: 'E', network: 'F', ecology: 'E', policy: 'F' };
   const TOPIC_METHODS = {
     predict: [
@@ -2770,30 +2819,23 @@
       const meta = TOPIC_META[primary];
       const first = index === 0 ? picked[0] : picked[picked.length - 1];
       const second = index === 0 ? picked[Math.min(1, picked.length - 1)] : picked[0];
-      const a = topiScene(first.title), b = topiScene(second.title);
-      const single = picked.length === 1 || a === b;
-      const focus = TOPIC_SINGLE_FOCUS[primary][index];
-      const title = single ? TOPIC_SINGLE_TITLES[primary][index](a) : (index === 0 ? TOPIC_TITLES[primary][0](a) : TOPIC_TITLES[primary][1](a, b));
+      const fresh = topiFreshScenes(picked, primary);
+      const scene = fresh[index], focus = TOPIC_FRESH_FOCUS[primary][index];
+      const title = index === 0 ? `${scene}的${focus}` : `${scene}：${focus}`;
       let sub = `基于你选的 ${basis} 的衍生练习（非官方题）`;
       if (hint) sub = `${sub} · 思路：${hint.slice(0, 30)}`;
       if (sub.length > 120) sub = sub.slice(0, 118) + '…';
       const ta = (first.tags || ['核心'])[0], tb = (second.tags || ['方法']).slice(-1)[0];
-      const tension = single
-        ? `围绕「${first.title}」的${ta}问题，把重点改为「${focus}」，在保留原场景的同时重新界定数据与验证。`
-        : (index === 0 ? meta.tensionTpl : meta.secondTpl).replace('{a}', first.title).replace('{b}', second.title).replace('{ta}', ta).replace('{tb}', tb);
+      const tension = `在新场景「${scene}」中，需要把所选原题的${ta}等建模思路迁移过来，重点练习「${focus}」，并重新核对数据口径、假设与验证方式。`;
       const names = picked.map(t => `${t.id}《${t.title}》`).join('、');
-      let background = single
-        ? `本题是基于你选中的 ${names} 的衍生练习（非官方原题，也不代表官方命题方向）：保留原题场景背景，把重点改为「${focus}」。需要重新界定数据范围、假设、变量与验证方式，不能直接照搬原题结论或数据。`
-        : index === 0
-        ? `本题由你选中的 ${names} 衍生：以「${first.title}」为主场景（建模提示：${first.note || ''}），并借鉴「${second.title}」的方法视角（${second.note || ''}）。新题要求把这些思路迁移到新的数据与约束中，自行说明变量、评价指标与验证方式。`
-        : `本题参考你选中的 ${names}：把「${first.title}」与「${second.title}」的核心问题放到同一框架下——一边关注「${first.title}」（${first.note || ''}），另一边强调「${second.title}」（${second.note || ''}）。要求参赛队自行界定边界、数据口径、标准与可复现实验。`;
+      let background = `本题是受你选中的 ${names} 启发的衍生练习（非官方原题，也不代表官方命题方向）：原题涉及相关建模主题，本题换成新场景「${scene}」，重点练习「${focus}」。数据、约束和交付物需要重新设定，不能照搬原题结论或数据。`;
       if (hint) background += ` 本版按你的补充思路「${hint.slice(0, 80)}」调整了方向（${meta.type}）。`;
       return {
         generated: true, source_ids: ids, user_hint: hint,
         type: meta.type, typeEn: meta.typeEn,
         title: title.length > 60 ? title.slice(0, 58) + '…' : title, sub,
         paperShort: meta.paperShort + (index === 1 ? ' II' : ''),
-        paperTitle: meta.paperShort + (index === 1 ? ' II' : '') + ': ' + (single ? 'A Derived Extension Study' : 'A Cross-Scenario Modeling Study'),
+        paperTitle: meta.paperShort + (index === 1 ? ' II' : '') + ': A Derived Extension Study',
         enName: meta.enName, enTension: meta.enTension,
         score: Math.max(80, meta.score - index), radar: meta.radar.slice(),
         metrics: meta.metrics.map(m => m.slice()),
