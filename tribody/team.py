@@ -69,12 +69,14 @@ def create_app(root, *, local=False):
     lock = threading.RLock()
     guests = {}
     links_map = {}
+    links_dir = root / "connections"
 
     def links_for(rid):
         with lock:
             links = links_map.get(rid)
             if links is None:
-                links = Connections(online=True)
+                safe = "".join(c for c in str(rid) if c.isalnum() or c in "-_")[:80] or "room"
+                links = Connections(online=True, storage=links_dir / (safe + ".json"))
                 links_map[rid] = links
             return links
 

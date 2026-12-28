@@ -85,6 +85,32 @@ const test=async()=>{
  assert.match(traced,/请先按当前条件完成实验核验/);
  assert.doesNotMatch(traced,/更新引用为最新/);
  assert.equal(p.paper[0],'人工写的摘要，平均等待时间下降 18%。');
+ // 数字追问覆盖全部正文数字：实验、数据表、找不到来源时明确提示
+ p.datasets={d:{name:'测试数据表',text:'x,y\n1,999\n'}};p.links=[legacy];
+ traced='';dialog=(title,body)=>{traced=body};
+ tracePaperNumber('18%');assert.match(traced,/已绑定结论 #1/);assert.match(traced,/比较引用与当前结果/);
+ tracePaperNumber('16%');assert.match(traced,/实验记录 · Q1/);assert.match(traced,/打开 Q1 求解与验证/);
+ tracePaperNumber('999');assert.match(traced,/项目数据表 · 测试数据表/);
+ tracePaperNumber('9999');assert.match(traced,/没有匹配到已绑定结论/);assert.match(traced,/人工核对/);
+ delete p.datasets;
+ // 自定义权重候选数据：滑杆数据源、论文表格与过期判断都随数据变化
+ const originalSeed=p.seed,originalTitle=q.title,originalRuns=q.runs,originalRun=q.run;
+ q.runs=[];q.run=null;q.fairWeight=50;
+ q.tradeoffSites=[{name:'甲站',fair:95,eff:50},{name:'乙站',fair:40,eff:90}];
+ assert.equal(tradeoffTop(tradeoffRank(0,q.tradeoffSites)),'乙站');
+ assert.equal(tradeoffTop(tradeoffRank(100,q.tradeoffSites)),'甲站');
+ const customLink=linkData('tradeoff',q);
+ assert.match(block(customLink),/Scores for 甲站 and 乙站/);
+ assert.equal(stale(customLink),false);
+ q.tradeoffSites=[{name:'甲站',fair:60,eff:50},{name:'乙站',fair:40,eff:90}];
+ assert.equal(stale(customLink),true);
+ delete q.tradeoffSites;
+ // 非 C 题按问本地推荐方案
+ p.seed={id:'A',assumptionBrief:'示例假设',methods:[{name:'M1',desc:'d1',formula:'x=1',formulaNote:'n1',bars:[80,80,80]},{name:'M2',desc:'d2',formula:'y=2',formulaNote:'n2',bars:[70,70,70]},{name:'M3',desc:'d3',formula:'z=3',formulaNote:'n3',bars:[60,60,60]}]};
+ q.title='识别超载风险与关键节点';
+ const seedPlans=seedMethodPlans();
+ assert.equal(seedPlans.length,3);assert.match(seedPlans[0].why,/针对「识别超载风险与关键节点」/);assert.match(seedPlans[0].test,/高风险/);
+ p.seed=originalSeed;q.title=originalTitle;q.runs=originalRuns;q.run=originalRun;
  book.events=[{pid:'other-project',text:'other project event',role:1,external:true,tokens:998},{pid:p.key,text:'当前项目记录',role:1,external:true,tokens:42}];
  assert.match(collaborationBoard(),/当前项目记录/);
  assert.doesNotMatch(collaborationBoard(),/998|other project event|运行中/);

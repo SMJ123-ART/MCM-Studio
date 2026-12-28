@@ -3337,6 +3337,26 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 .advisorActions{gap:8px;flex-wrap:wrap}
 .advisorBottom{margin:16px 0 4px;align-items:center;justify-content:space-between}
 @media(max-width:800px){.advisorResult{grid-template-columns:1fr}}
+
+.tradeoffHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tradeoffHead b{font-size:19px}
+.tradeoffHead small{color:#aeb8cf}
+.tradeoffTopLine{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tradeoffTopLine .rf{font-size:17px;color:#e8edf8}
+.tradeEnds{font-size:16px;color:#aeb8cf}
+.tradeRangeRow{display:flex;gap:14px;padding:2px 0}
+.tradeRangeRow span{min-width:112px;color:#aeb8cf}
+.tradeoffDataBox{margin:10px 0;border:1px solid #34415c;border-radius:10px;padding:10px 12px;background:#0a0e16}
+.tradeoffDataBox summary{cursor:pointer;font-weight:600}
+.tradeoffDataRows{margin:8px 0;display:grid;gap:6px}
+.tradeoffDataRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}
+.tradeoffDataRow label{font-size:11px;color:#aeb8cf}
+.tradeoffDataRow input{padding:6px 8px!important;font-size:13px!important;margin:2px 0!important}
+
+.sourceCard{margin:10px 0}
+.sourceCard pre{white-space:pre-wrap}
+.sourceCard .traceInfo{margin:6px 0}
+@media(max-width:640px){.tradeoffDataRow{grid-template-columns:1fr 1fr}.tradeoffDataRow input[data-trade=name]{grid-column:1/-1}}
 </style></head>
 <body data-view="model" data-task="hub">
   <a class="skip-link" href="#modelView">跳到建模工作区</a>
@@ -5110,10 +5130,51 @@ function cPlans(){
    difficulty:'需要指标归一化和权重计算，但可复用现成 TOPSIS。',
    bars:[88,86,82]}]
 }
+const seedPlanOrder={
+ A:{orders:[[2,0,1],[0,1,2],[1,2,0]],focus:['基线、估计峰值与波动区间','高风险线路/节点与判定指标','限电与增容的成本、缺电时长和用户影响'],tests:['用历史高温日做留出回放，比较基线与峰值估计差异。','核对高风险节点的负载率、持续时间与数据来源。','把两套策略代入相同极端情景，比较成本与缺电时长。']},
+ B:{orders:[[1,2,0],[0,2,1],[0,1,2]],focus:['各补给点需求与时间窗','航线、载重与返航余量','强风/停机情景与备用方案'],tests:['按补给点逐项核对小时需求与时间窗，留出一天做回测。','检查每架次载重、航程和返航余量，并与简单基线比较。','用强风和停机情景对比延误、备用方案与失效条件。']},
+ D:{orders:[[0,2,1],[0,2,1],[1,2,0]],focus:['改造成本、减排收益与关键假设','分期项目、预算占用与减排目标','氢价与需求波动下的情景和失效点'],tests:['核对成本/减排测算的单位与假设，对关键参数做扰动检查。','比较不同分期顺序的预算占用、减排目标与总成本。','对氢价与泊位需求做情景区间扫描，指出推荐路径何时失效。']},
+ E:{orders:[[2,0,1],[0,1,2],[0,1,2]],focus:['指标、权重、数据来源与单位','修复成本、长期效益与折现假设','不同修复强度下的生态—经济情景'],tests:['列出指标、权重与数据来源，按专家权重做敏感性比较。','核对修复成本与长期效益的折现假设和参数来源。','比较不同修复情景的面积、服务价值与投入产出，检查不确定性。']},
+ F:{orders:[[2,0,1],[0,1,2],[0,1,2]],focus:['风险类别、暴露人群与覆盖缺口','传播网络、关键节点与干预环节','监管工具的效果、副作用与执行成本'],tests:['列出风险类别、暴露人群与判定标准，核对数据来源。','检查传播网络边、关键节点与传播条件，做移除节点的对照。','比较监管工具的效果、副作用和执行成本，说明参数校准依据。']}
+};
+function seedQuestionIdx(id,title){
+ const list=tasks[id]||[],found=list.indexOf(title);
+ if(found>=0)return found;
+ const patterns={
+  A:[/负荷|峰值/,/超载|风险|节点/,/限电|增容|策略/],
+  B:[/需求|时间窗/,/航线|载重|安排/,/强风|停机|情景|检验/],
+  D:[/成本|收益|测算/,/投资|分期|顺序/,/氢价|波动|检验|情景/],
+  E:[/生态|服务|评价/,/成本|效益/,/修复|情景|比较/],
+  F:[/风险|人群|识别/,/传播|路径/,/监管|政策|副作用/]
+ }[id]||[];
+ const hit=patterns.findIndex(re=>re.test(title||''));
+ if(hit>=0)return hit;
+ return Math.min(2,Math.max(0,p.qs.indexOf(q)));
+}
+function seedMethodPlans(){
+ const id=p.seed.id,methods=p.seed.methods||[];
+ if(!['A','B','D','E','F'].includes(id)||!methods.length)return [];
+ const cfg=seedPlanOrder[id],idx=seedQuestionIdx(id,q.title);
+ const order=cfg?.orders?.[idx]||methods.map((_,i)=>i);
+ return order.filter(i=>methods[i]).map(mi=>{
+  const x=methods[mi];
+  const need=(inputs[id]||[])[mi]||p.seed.assumptionBrief||'按本问交付表整理所需输入';
+  const risk=(caveats[id]||[])[mi]||(p.seed.risks||[]).join('、')||'输入口径和假设变化会影响结论';
+  const focus=cfg?.focus?.[idx]||q.target||q.title;
+  const test=(cfg?.tests?.[idx]||('对照本问交付要求核对：'+need+'。做至少一组参数扰动检查。'))+' 本问重点：'+focus+'。';
+  return {name:x.name,why:'针对「'+q.title+'」：'+(x.desc||x.name),formula:plain(x.formula||''),assume:p.seed.assumptionBrief||'需结合题面核对假设',
+   vars:need,limit:x.formulaNote||x.desc||'',test,need,risk,
+   novelty:x.formulaNote||x.desc||'结合本问数据细化建模假设。',
+   interpretation:'围绕「'+q.title+'」输出可核对的结果，并说明假设、局限与适用范围。',
+   difficulty:'需要整理：'+need+'。',bars:Array.isArray(x.bars)?x.bars:[75,75,75],way:'custom'};
+ });
+}
 function localPlans(){
  if(p.seed.id==='C'){const cp=cPlans();if(cp.length)return cp}
  const specific=localTransit();
  if(specific.length)return specific;
+ const seeded=seedMethodPlans();
+ if(seeded.length)return seeded;
  const text=q.title+' '+p.brief;
  const speed=Number(text.match(/(?:速度|时速|每小时)[^\d]{0,6}(\d+(?:\.\d+)?)\s*(?:千米|公里|km)/i)?.[1]);
  const hours=Number(text.match(/(\d+(?:\.\d+)?)\s*小时/)?.[1]);
@@ -6047,13 +6108,23 @@ const cDemoSites=[
  {name:'南湖片区',fair:80,eff:64}
 ];
 const fairLast={};
+function tradeoffSites(a){
+ if(Array.isArray(a?.tradeoffSites)){
+  const clean=a.tradeoffSites.map(x=>{
+   const name=String(x?.name||'').trim().slice(0,40),fair=Number(x?.fair),eff=Number(x?.eff);
+   return name&&Number.isFinite(fair)&&Number.isFinite(eff)?{name,fair:Math.max(0,Math.min(100,Math.round(fair*100)/100)),eff:Math.max(0,Math.min(100,Math.round(eff*100)/100))}:null;
+  }).filter(Boolean);
+  if(clean.length>=2)return clean;
+ }
+ return cDemoSites;
+}
 function tradeoffWeight(a){const w=Number(a?.fairWeight);return Number.isFinite(w)?Math.max(0,Math.min(100,w)):50}
-function tradeoffRank(w){return cDemoSites.map(s=>({...s,score:(s.fair*w+s.eff*(100-w))/100})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name))}
+function tradeoffRank(w,sites=cDemoSites){return sites.map(s=>({...s,score:(s.fair*w+s.eff*(100-w))/100})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name))}
 const tradeoffTop=rank=>rank.filter(s=>s.score===rank[0].score).map(s=>s.name).join('、');
-function tradeoffTransitions(){
+function tradeoffTransitions(sites=cDemoSites){
  const ranges=[];
  for(let w=0;w<=100;w++){
-  const top=tradeoffTop(tradeoffRank(w)),last=ranges.at(-1);
+  const top=tradeoffTop(tradeoffRank(w,sites)),last=ranges.at(-1);
   if(last?.top===top)last.end=w;
   else ranges.push({start:w,end:w,top});
  }
@@ -6061,10 +6132,11 @@ function tradeoffTransitions(){
 }
 const tradeoffRange=({start,end})=>start===end?start+'%':start+'%–'+end+'%';
 function tradeoffSnapshot(a){
- const w=tradeoffWeight(a),rank=tradeoffRank(w),ranges=tradeoffTransitions();
+ const sites=tradeoffSites(a),custom=Array.isArray(a?.tradeoffSites)&&a.tradeoffSites.length>=2;
+ const w=tradeoffWeight(a),rank=tradeoffRank(w,sites),ranges=tradeoffTransitions(sites);
  const text='公平性权重 '+w+'% / 效率 '+(100-w)+'%。当前首选 '+tradeoffTop(rank)+'（'+rank[0].score.toFixed(2)+' 分）。'+
   '按 1 个百分点扫描：'+ranges.map(r=>tradeoffRange(r)+' '+r.top).join('；')+'。'+
-  '示例候选站点数据，仅用于演示权重对排序的影响。';
+  (custom?'候选站点数据：'+sites.map(s=>s.name+'（公平 '+s.fair+' / 效率 '+s.eff+'）').join('、')+'。':'示例候选站点数据，仅用于演示权重对排序的影响。');
  return {w,rank,text};
 }
 const tradeoffEnSite={'老城社区':'Old Town','西郊片区':'West District','大学城':'University District','滨江中心':'Riverside Center','工业园':'Industrial Park','高铁新城':'High-speed Rail','南湖片区':'South Lake District'};
@@ -6080,22 +6152,43 @@ function tradeoffSVG(rank,w){
  }).join('');
  return `<svg viewBox="0 0 680 ${42+rank.length*30}" width="100%" role="img" aria-label="Candidate site ranking under different equity weights">${rows}<text x="8" y="${34+rank.length*30}" font-size="11" fill="#555">Current parameters: equity weight ${w}% / efficiency ${100-w}%; illustrative candidate sites</text></svg>`;
 }
-function tradeoffEnHTML(){
- const byName=Object.fromEntries(cDemoSites.map(s=>[s.name,s]));
- const old=byName['老城社区'],west=byName['西郊片区'],uni=byName['大学城'];
- if(!old||!west||!uni)return '';
- const sc=(s,w)=>(s.fair*w+s.eff*(100-w))/100;
- const rows=[50,63,64,70].map(w=>{const o=sc(old,w),we=sc(west,w);return {w,o,we,top:we>o?'West District':'Old Town'}});
- const r50=rows[0],r63=rows[1],r64=rows[2],r70=rows[3];
- const lead63=(r63.o-r63.we).toFixed(2),lead64=(r64.we-r64.o).toFixed(2),margin70=(r70.we-r70.o).toFixed(2),margin50=(r50.o-sc(uni,50)).toFixed(2);
+function tradeoffEnHTML(sites){
+ const list=(Array.isArray(sites)?sites:[]).filter(s=>s&&typeof s.name==='string'&&Number.isFinite(Number(s.fair))&&Number.isFinite(Number(s.eff))).map(s=>({name:s.name,fair:Number(s.fair),eff:Number(s.eff)}));
+ const src=list.length>=2?list:cDemoSites;
+ const isDemo=src.length===cDemoSites.length&&cDemoSites.every(d=>src.some(s=>s.name===d.name&&s.fair===d.fair&&s.eff===d.eff));
+ if(isDemo){
+  const byName=Object.fromEntries(src.map(s=>[s.name,s]));
+  const old=byName['老城社区'],west=byName['西郊片区'],uni=byName['大学城'];
+  if(!old||!west||!uni)return '';
+  const sc=(s,w)=>(s.fair*w+s.eff*(100-w))/100;
+  const rows=[50,63,64,70].map(w=>{const o=sc(old,w),we=sc(west,w);return {w,o,we,top:we>o?'West District':'Old Town'}});
+  const r50=rows[0],r63=rows[1],r64=rows[2],r70=rows[3];
+  const lead63=(r63.o-r63.we).toFixed(2),lead64=(r64.we-r64.o).toFixed(2),margin70=(r70.we-r70.o).toFixed(2),margin50=(r50.o-sc(uni,50)).toFixed(2);
+  return `<div class="paperSensitivity">
+  <p><strong>Sensitivity to the equity weight.</strong> The composite score is a weighted average of equity and efficiency. With equal weights, Old Town ranks first with ${r50.o.toFixed(2)} points, ${margin50==='1.00'?'one point':margin50+' points'} ahead of University District. Table 1 reports the scores and the first choice at four equity weights.</p>
+  <p><strong>Table 1. Scores for Old Town and West District at four equity weights</strong></p>
+  <table class="paperTable"><thead><tr><th>Equity weight</th><th>Old Town</th><th>West District</th><th>First choice</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${x.w}%</td><td>${x.o.toFixed(2)}</td><td>${x.we.toFixed(2)}</td><td>${x.top}</td></tr>`).join('')}
+  </tbody></table>
+  <p>The ranking reverses between 63% and 64%. Old Town leads by ${lead63} points at 63%, but West District leads by ${lead64} at 64%. Giving equity a 70% weight widens the margin to ${margin70} points.</p>
+  <p><strong>Implications for site selection</strong><br>The choice depends on the city's priorities. These illustrative scores do not establish the best feasible site. Before committing funds, planners should verify construction costs, demand and the additional coverage each site would provide.</p>
+  </div>`;
+ }
+ const r50=tradeoffRank(50,src),r100=tradeoffRank(100,src);
+ let a=r50[0]?.name,b=r100[0]?.name;
+ if(!a||!b)return '';
+ if(a===b){const second=r50.find(x=>x.name!==a);if(!second)return '';b=second.name}
+ const A=src.find(x=>x.name===a),B=src.find(x=>x.name===b);
+ const sc=(x,w)=>(x.fair*w+x.eff*(100-w))/100;
+ const rows=[50,63,64,70].map(w=>{const o=sc(A,w),we=sc(B,w);return {w,o,we,top:tradeoffTop(tradeoffRank(w,src))}});
+ const r70=rows[3];
  return `<div class="paperSensitivity">
- <p><strong>Sensitivity to the equity weight.</strong> The composite score is a weighted average of equity and efficiency. With equal weights, Old Town ranks first with ${r50.o.toFixed(2)} points, ${margin50==='1.00'?'one point':margin50+' points'} ahead of University District. Table 1 reports the scores and the first choice at four equity weights.</p>
- <p><strong>Table 1. Scores for Old Town and West District at four equity weights</strong></p>
- <table class="paperTable"><thead><tr><th>Equity weight</th><th>Old Town</th><th>West District</th><th>First choice</th></tr></thead><tbody>
- ${rows.map(x=>`<tr><td>${x.w}%</td><td>${x.o.toFixed(2)}</td><td>${x.we.toFixed(2)}</td><td>${x.top}</td></tr>`).join('')}
+ <p><strong>Sensitivity to the equity weight.</strong> The composite score is a weighted average of equity and efficiency. Table 1 reports the scores of two leading candidates at four equity weights using the candidate data recorded in the project.</p>
+ <p><strong>Table 1. Scores for ${E(tradeoffEnName(A.name))} and ${E(tradeoffEnName(B.name))} at four equity weights</strong></p>
+ <table class="paperTable"><thead><tr><th>Equity weight</th><th>${E(tradeoffEnName(A.name))}</th><th>${E(tradeoffEnName(B.name))}</th><th>First choice</th></tr></thead><tbody>
+ ${rows.map(x=>`<tr><td>${x.w}%</td><td>${x.o.toFixed(2)}</td><td>${x.we.toFixed(2)}</td><td>${E(x.top)}</td></tr>`).join('')}
  </tbody></table>
- <p>The ranking reverses between 63% and 64%. Old Town leads by ${lead63} points at 63%, but West District leads by ${lead64} at 64%. Giving equity a 70% weight widens the margin to ${margin70} points.</p>
- <p><strong>Implications for site selection</strong><br>The choice depends on the city's priorities. These illustrative scores do not establish the best feasible site. Before committing funds, planners should verify construction costs, demand and the additional coverage each site would provide.</p>
+ <p>At a 70% equity weight, ${E(tradeoffEnName(r70.top))} has the highest score in this candidate set. These scores use the candidate inputs recorded in the project; verify demand, cost, coverage and data sources before using them for site selection.</p>
  </div>`;
 }
 function fairPlaces(rank){return Object.fromEntries(rank.map(s=>[s.name,rank.findIndex(t=>t.score===s.score)+1]))}
@@ -6108,19 +6201,39 @@ function fairRankingHTML(rank,prev=rank){
  }).join('')+'</ol>';
 }
 function tradeoffUI(a){
- const w=tradeoffWeight(a),rank=tradeoffRank(w),ranges=tradeoffTransitions();
+ const sites=tradeoffSites(a),custom=Array.isArray(a.tradeoffSites)&&a.tradeoffSites.length>=2;
+ const w=tradeoffWeight(a),rank=tradeoffRank(w,sites),ranges=tradeoffTransitions(sites);
  fairLast[a.id]=rank;
+ const editor=`<details class="tradeoffDataBox" ${custom?'open':''}><summary>候选站点数据 · ${custom?'已自定义':'示例数据'}（${sites.length} 个）</summary>
+  <div class="tradeoffDataRows">${sites.map((x,i)=>`<div class="tradeoffDataRow"><input aria-label="第${i+1}个候选站点名称" data-trade="name" data-idx="${i}" value="${E(x.name)}" maxlength="40"><label>公平<input type="number" min="0" max="100" step="0.01" data-trade="fair" data-idx="${i}" value="${x.fair}"></label><label>效率<input type="number" min="0" max="100" step="0.01" data-trade="eff" data-idx="${i}" value="${x.eff}"></label>${btn('tradeoffRemove','删除','plain',i)}</div>`).join('')}</div>
+  <div class="rline">${btn('tradeoffAdd','＋ 添加候选站点','plain')}${btn('tradeoffReset','恢复示例数据','plain')}</div>
+  <small>公平分/效率分填 0–100 的实际评分；修改后滑杆、首选区间、排名和论文插入内容都会按这里的数据重算。</small>
+ </details>`;
  return '<div class="tradeoff">'+
-  '<div class="tradeoffGrid"><div class="tradeoffCtrl"><label class="rf" for="fairWeight">公平性权重 <b id="fairValue">'+w+'%</b> <span class="tradeEnds" id="fairEff">效率 '+(100-w)+'%</span></label>'+
+  '<div class="tradeoffGrid"><div class="tradeoffCtrl">'+
+  '<div class="tradeoffHead"><b>单站评分 · 权重敏感性分析</b><small>'+sites.length+' 个'+(custom?'自定义':'示例')+'站点 / 单站排名不含预算约束</small></div>'+
+  '<div class="tradeoffTopLine"><label class="rf" for="fairWeight">公平性权重 <b id="fairValue">'+w+'%</b></label><span class="tradeEnds" id="fairEff">效率 '+(100-w)+'%</span></div>'+
   '<input type="range" id="fairWeight" min="0" max="100" step="1" value="'+w+'" aria-label="公平性权重">'+
-  '<div class="tradeHint">当前首选：<b id="fairTop">'+E(tradeoffTop(rank))+'</b></div>'+
+  '<div class="tradeHint">当前首选 <b id="fairTop">'+E(tradeoffTop(rank))+'</b></div>'+
   '<div id="fairSwap" class="tradeSwap" role="status">拖动滑杆查看名次变化。</div>'+
-  '<div class="tradeTrans"><b>首选区间（公平性权重）</b><br>'+ranges.map(r=>tradeoffRange(r)+'　'+E(r.top)).join('<br>')+'</div>'+
+  '<div class="tradeTrans"><b>首选区间（公平性权重）</b><div id="tradeRangesList">'+ranges.map(r=>'<div class="tradeRangeRow"><span>'+E(tradeoffRange(r))+'</span><b>'+E(r.top)+'</b></div>').join('')+'</div></div>'+
   '<small>综合分 = 公平分 × 公平权重 + 效率分 × 效率权重。按 1 个百分点扫描，同分并列。</small>'+
-  '<small>示例候选站点数据，仅用于现场演示权重如何改变排序；正式结论请换成本题的实测覆盖率/利用率。</small></div>'+
-  '<div id="fairRanking">'+fairRankingHTML(rank)+'</div></div>'+
-  '<div class="rline tradeActions">'+btn('insertTradeoff','把图和当前参数插入论文「敏感性与验证」','prime')+tip('插入后论文会记录当前权重与排名；以后调权重可一键更新引用。')+'</div>'+
+  '<small>'+(custom?'当前使用你填写的候选站点评分；':'当前是示例候选站点数据；')+'正式结论请使用本题实测覆盖率/利用率或可核对评分。</small>'+
+  editor+
+  '</div><div id="fairRanking">'+fairRankingHTML(rank)+'</div></div>'+
+  '<div class="rline tradeActions">'+btn('insertTradeoff','把图和当前参数插入论文「敏感性与验证」','prime')+tip('插入后论文会记录当前权重、候选数据与排名；以后修改数据或权重可一键更新引用。')+'</div>'+
  '</div>';
+}
+function refreshTradeoffUI(a){
+ if(!a||!$('#fairRanking'))return;
+ const w=tradeoffWeight(a),sites=tradeoffSites(a),rank=tradeoffRank(w,sites),prev=fairLast[a.id]||rank,ranges=tradeoffTransitions(sites);
+ fairLast[a.id]=rank;
+ if($('#fairValue'))$('#fairValue').textContent=w+'%';
+ if($('#fairEff'))$('#fairEff').textContent='效率 '+(100-w)+'%';
+ if($('#fairTop'))$('#fairTop').textContent=tradeoffTop(rank);
+ $('#fairRanking').innerHTML=fairRankingHTML(rank,prev);
+ if($('#tradeRangesList'))$('#tradeRangesList').innerHTML=ranges.map(r=>'<div class="tradeRangeRow"><span>'+E(tradeoffRange(r))+'</span><b>'+E(r.top)+'</b></div>').join('');
+ if($('#fairSwap')){const moved=rank.filter(x=>fairPlaces(prev)[x.name]!==fairPlaces(rank)[x.name]).map(x=>x.name),before=tradeoffTop(prev),after=tradeoffTop(rank);$('#fairSwap').textContent=before!==after?'首选变化：'+before+' → '+after:(moved.length?'名次变化：'+moved.join('、'):'名次未变化');}
 }
 function build(){
  const mode=solutionMode(q);
@@ -6169,7 +6282,7 @@ const shortSig=s=>s?String(s).slice(0,14):'—';
 function parameterSummary(kind,a){
  if(kind==='model'||kind==='formula')return (a.model?.name||'未命名模型')+' · 模型版本';
  if(kind==='refs')return '文献/来源引用';
- if(kind==='tradeoff'){const w=tradeoffWeight(a);return '公平性权重 '+w+'% · 效率 '+(100-w)+'%'}
+ if(kind==='tradeoff'){const w=tradeoffWeight(a),n=tradeoffSites(a).length;return '公平性权重 '+w+'% · 效率 '+(100-w)+'% · '+n+' 个'+(Array.isArray(a.tradeoffSites)?'自定义':'示例')+'站点'}
  const mode=solutionMode(a);
  if(mode==='table'){
   const d=p.datasets?.[a.data],parts=[engines[a.engine]||a.engine||'观测数据'];
@@ -6195,7 +6308,9 @@ function staleReason(l){
  if(!a)return '原子问题已删除，结论失去来源';
  if(l.kind==='tradeoff'){
   const w=tradeoffWeight(a);
-  return w!==l.w?'公平性权重已变化：论文记录 '+(l.w??'—')+'% → 当前 '+w+'%':'';
+  if(w!==l.w)return '公平性权重已变化：论文记录 '+(l.w??'—')+'% → 当前 '+w+'%';
+  if(source('tradeoff',a)!==l.value)return '候选站点数据已变化，结论需要复核';
+  return '';
  }
  const param=linkParam(l,a);
  if(['result','sensitivity'].includes(l.kind)){
@@ -6238,7 +6353,7 @@ function stale(l){
 }
 function citationChanged(l){
  const a=p.qs.find(t=>t.id===l.qid);
- if(l.kind==='tradeoff')return !a||tradeoffWeight(a)!==l.w;
+ if(l.kind==='tradeoff')return !a||tradeoffWeight(a)!==l.w||source('tradeoff',a)!==l.value;
  return !a||source(l.kind,a)!==l.value||(l.kind!=='refs'&&l.sig!==linkKey(l.kind,a))||(['result','sensitivity'].includes(l.kind)&&!ready(a))
 }
 const linkKey=(k,a)=>stamp(['result','sensitivity'].includes(k)?[sig(a),a.run]:[a.model,a.title]);
@@ -6262,7 +6377,7 @@ function insert(kind){
  const l=linkData(kind,q);
  dialog('插入'+types[kind]+' · Q'+getQ(),`<div class="bnote">${kind==='formula'?formula(l.value):E(l.value)}</div><label class="rf">目标章节<select id="dest">${options(chapters,view==='review'?sec:({model:4,formula:4,result:5,sensitivity:6,refs:9})[kind])}</select></label>${btn('link','插入并保留来源','prime',kind)}`)
 }
-const block=l=>l.kind==='tradeoff'?`<div class="linked tradeoffLinked">${tradeoffSVG(l.sites||[],l.w??50)}${tradeoffEnHTML()}</div>`:`<div class="linked">${l.kind==='formula'?formula(l.value):E(l.value)}${l.rows?.length?chart(l):''}</div>`;
+const block=l=>l.kind==='tradeoff'?`<div class="linked tradeoffLinked">${tradeoffSVG(l.sites||[],l.w??50)}${tradeoffEnHTML(l.sites||[])}</div>`:`<div class="linked">${l.kind==='formula'?formula(l.value):E(l.value)}${l.rows?.length?chart(l):''}</div>`;
 function paperHTML(){
  return `<article class="manuscript"><h1>${E(p.heading)}</h1>${p.paper.map((t,i)=>{
  const list=p.links.filter(l=>l.sec===i);
@@ -6315,20 +6430,90 @@ function traceNumber(i,num){
   <div class="rline">${canUpdate?btn('update','更新引用为最新','prime',i):''}${l.keep?'':btn('keepOld','保留这一版','plain',i)}${btn('close','关闭')}</div>`:
   `<div class="rline">${btn('close','关闭')}</div>`}`);
 }
+const numContext=(text,num)=>{
+ const t=String(text||''),i=t.indexOf(String(num));
+ if(i<0)return t.slice(0,180);
+ return (i>32?'…':'')+t.slice(Math.max(0,i-32),Math.min(t.length,i+String(num).length+90)).replace(/\s+/g,' ')+(i+String(num).length+90<t.length?'…':'');
+};
+function paperNumberSources(num){
+ const out=[];
+ (p.links||[]).forEach((l,i)=>{
+  if(l.sec!==sec)return;
+  const a=p.qs.find(t=>t.id===l.qid);
+  const text=[citedExperiment(l,a)?.text||'',l.value||''].join(' ');
+  if(numberTokens(text).includes(num))out.push({kind:'link',linkIndex:i,q:a,link:l,text:l.value});
+ });
+ (p.qs||[]).forEach(a=>{
+  const r=latest(a);
+  if(!r)return;
+  const raw=[r.text,r.sensitivity,a.interpret,a.limitations].filter(Boolean).join('\n');
+  if(!numberTokens(raw).includes(num))return;
+  if(out.some(x=>x.kind==='link'&&x.q&&x.q.id===a.id&&x.link.experiment?.id===r.id))return;
+  out.push({kind:'experiment',q:a,run:r,text:r.text||'',sensitivity:r.sensitivity||''});
+ });
+ Object.entries(p.datasets||{}).forEach(([k,d])=>{
+  if(d&&numberTokens(d.text).includes(num))out.push({kind:'dataset',name:d.name||k,text:d.text});
+ });
+ const brief=[p.brief,p.seed?.statement||'',p.seed?.sub||''].filter(Boolean).join('\n');
+ if(numberTokens(brief).includes(num))out.push({kind:'brief',text:brief});
+ return out;
+}
+function tracePaperNumber(num){
+ const sources=paperNumberSources(num);
+ const cards=sources.map(src=>{
+  if(src.kind==='link'){
+   const l=src.link,a=src.q,changed=stale(l),param=linkParam(l,a);
+   return `<div class="rbox sourceCard ${changed?'warning':''}"><b>已绑定结论 #${src.linkIndex+1}${changed?' · 待复核':''}</b><dl class="traceInfo">
+    <dt>子问题</dt><dd>${a?'Q'+(p.qs.indexOf(a)+1)+' · '+E(a.title):'原问题已删除'}</dd>
+    <dt>参数版本</dt><dd><code>${E(shortSig(param.sig))}</code> ${E(param.summary||'—')}</dd>
+    <dt>实验记录</dt><dd>${E(runRecordLabel(l,a))}</dd>
+    <dt>图表</dt><dd>${E(chartBindingLabel(l))}</dd>
+    <dt>论文引用</dt><dd><pre>${E(l.value)}</pre></dd></dl>
+    <div class="rline">${btn('traceNumber',changed?'比较引用与当前结果':'打开来源与基线','plain',src.linkIndex+'|'+num)}</div></div>`;
+  }
+  if(src.kind==='experiment'){
+   const a=src.q,r=src.run,ok=fresh(a)&&ready(a),idx=p.qs.indexOf(a);
+   return `<div class="rbox sourceCard"><b>实验记录 · Q${idx+1} ${E(a.title)} ${tag(ok?'已核验':fresh(a)?'待确认':'结果已过期',ok?'good':'warn')}</b><dl class="traceInfo">
+    <dt>参数版本</dt><dd><code>${E(shortSig(sig(a)))}</code> ${E(parameterSummary('result',a))}</dd>
+    <dt>实验记录</dt><dd>${E(experimentLabel(r))}</dd>
+    <dt>基线/对照</dt><dd>${E(baselineNote(r,'result'))}</dd>
+    <dt>图表</dt><dd>${r.rows?.length?E('结果图/表 · '+r.rows.length+' 行'):'无数值图表'}</dd>
+    <dt>出现位置</dt><dd><pre>${E(numContext((src.text||'')+'\n'+(src.sensitivity||''),num))}</pre></dd></dl>
+    <div class="rline">${btn('openQSource','打开 Q'+(idx+1)+' 求解与验证','plain',a.id)}</div></div>`;
+  }
+  if(src.kind==='dataset'){
+   let head=[],rowCount=0;
+   try{const rows=parse(src.text);head=rows[0]||[];rowCount=Math.max(0,rows.length-1)}
+   catch{const lines=String(src.text||'').trim().split(/\r?\n/);head=(lines[0]||'').split(/[,\t]/).map(x=>x.trim()).filter(Boolean);rowCount=Math.max(0,lines.length-1)}
+   return `<div class="rbox sourceCard"><b>项目数据表 · ${E(src.name)}</b><dl class="traceInfo">
+    <dt>列名</dt><dd>${E(head.join('、')||'—')}</dd><dt>行数</dt><dd>${rowCount} 行</dd>
+    <dt>出现位置</dt><dd><pre>${E(numContext(src.text,num))}</pre></dd></dl>
+    <small>这里显示的是原始输入数据，不是自动复算结果；引用前仍需核对单位、清洗和缺失处理。</small></div>`;
+  }
+  return `<div class="rbox sourceCard"><b>题面 / 项目说明</b><dl class="traceInfo"><dt>出现位置</dt><dd><pre>${E(numContext(src.text,num))}</pre></dd></dl>
+    <small>该数字来自题面或你填写的说明，不是实验结果；若当成模型结论使用，请补充来源或重新求解。</small></div>`;
+ }).join('');
+ dialog('审稿官追问 · 数字 '+String(num),`<div class="bnote"><b>所在章节：</b>${E(chapterCN[sec])} · ${E(chapters[sec])}　<b>数字：</b>${E(num)}</div>`+
+  (cards||tip('这个数字没有匹配到已绑定结论、实验记录、数据集或题面，可能是手写估算或改写。请人工核对来源；需要自动溯源时，请先把对应结果插入论文或核对输入数据。'))+
+  `<div class="rline">${btn('close','关闭')}</div>`);
+}
 function numberAudit(){
  const links=p.links.map((l,i)=>({l,i})).filter(({l})=>l.sec===sec&&['result','sensitivity','tradeoff'].includes(l.kind));
- if(!links.length)return box('审稿官追问 · 本章数字',tip('插入求解结果或验证后，可在这里核对数字和来源。'));
- const paperNums=numberTokens(p.paper[sec]||'');
+ const nums=numberTokens(p.paper[sec]||'');
+ const chips=nums.slice(0,24).map(n=>`<button type="button" class="rb numChip" data-do="tracePaperNumber" data-val="${E(n)}">${E(n)}</button>`).join('');
  const cards=links.map(({l,i})=>{
   const a=p.qs.find(t=>t.id===l.qid),staleNow=stale(l);
-  const nums=numberTokens(citedExperiment(l,a)?.text||l.value).filter(n=>paperNums.includes(n));
-  const chips=nums.length?nums.map(n=>btn('traceNumber',E(n),'numChip',i+'|'+n)).join(''):'<small>正文未找到与引用完全相同的数字（可能已改写），仍可查看引用来源。</small>';
+  const linkNums=numberTokens(citedExperiment(l,a)?.text||l.value).filter(n=>nums.includes(n));
+  const chips2=linkNums.length?linkNums.map(n=>btn('traceNumber',E(n),'numChip',i+'|'+n)).join(''):'<small>本章正文未直接出现这条引用的数字（可能改写了表述），仍可查看引用来源。</small>';
   return `<div class="numberCard ${staleNow?'warning':''}">
    <small>${l.sec===0?'摘要':'本章'}引用 · ${a?'Q'+(p.qs.indexOf(a)+1):'原问题已删除'} · ${E(types[l.kind]||l.kind)}${staleNow?' · 待复核':l.keep?' · 已保留旧版':''}</small>
-   <div class="numChips">${chips}</div>
+   <div class="numChips">${chips2}</div>
    <div class="rline">${btn('traceNumber',staleNow?'比较引用与当前结果':'查看来源与基线','plain',i)}</div>
   </div>`}).join('');
- return box('审稿官追问 · 本章数字',cards+tip('点数字可看它来自哪一问、哪次实验和基线；重跑实验后旧引用会在这里提醒，并排核对后由作者决定是否更新。'));
+ return box('审稿官追问 · 本章数字',
+  (nums.length?`<div class="numberCard"><small>正文中的全部数字 · 点任意数字查来源（已绑定结论 / 实验记录 / 数据集 / 题面）</small><div class="numChips">${chips}</div></div>`:tip('正文里还没有数字。'))+
+  (links.length?cards:tip('本章还没有插入结论卡；点正文里的数字仍可查已核验实验、数据集和题面的来源。'))+
+  tip('同一个数字可能对应多条记录；查不到来源时会提示人工核对，手写数字不会自动当成实验结论。'));
 }
 function conclusionCard(l,i){
  const a=p.qs.find(t=>t.id===l.qid),changed=citationChanged(l),kept=!!l.keep,affected=changed&&!kept;
@@ -7087,6 +7272,14 @@ function act(k,v){
  case 'insert':return insert(v);
  case 'link':sec=Number($('#dest').value);snapshot('插入前','review');p.links.push({...linkData(v,q),sec});log(3,'插入'+types[v]+' · '+chapters[sec]);return go('review');
  case 'sec':sec=i;draw();return jumpTo('paperBody');
+ case 'tradeoffAdd':{
+ const sites=copy(tradeoffSites(q));if(sites.length>=12)return toast('最多支持 12 个候选站点');
+ sites.push({name:'候选站点 '+(sites.length+1),fair:50,eff:50});q.tradeoffSites=sites;mark();draw();return}
+ case 'tradeoffRemove':{
+ const sites=copy(tradeoffSites(q));if(sites.length<=2)return toast('至少保留两个候选站点');
+ sites.splice(i,1);q.tradeoffSites=sites;mark();draw();return}
+ case 'tradeoffReset':{
+ delete q.tradeoffSites;mark();draw();return toast('已恢复示例候选站点数据')}
  case 'insertTradeoff':{
  if(!p)return;
  if(p.seed.id!=='C')throw Error('权重演示目前只适用于 C 题');
@@ -7099,6 +7292,8 @@ function act(k,v){
  mark();draw();return toast('已把权重图和英文敏感性表插入论文「Sensitivities & Validation」章节，可继续调参');
  }
  case 'traceNumber':{const [idx,num]=String(v).split('|');return traceNumber(Number(idx),num)}
+ case 'tracePaperNumber':return tracePaperNumber(v);
+ case 'openQSource':{const a=p.qs.find(x=>x.id===v);if(!a)throw Error('原问题已删除');modal.close();choose(p.key,a.id);return go('build')}
  case 'keepOld':{const l=p.links[i];if(!l)return;l.keep=true;mark();modal.close();toast('已保留上一版数值，可随时在审稿官追问中更新');return draw()}
  case 'update':{
  const l=p.links[i];snapshot('更新引用前');const fresh=linkData(l.kind,p.qs.find(a=>a.id===l.qid));delete l.keep;Object.assign(l,fresh);log(3,'刷新关联内容');modal.close();return draw()}
@@ -7138,17 +7333,13 @@ function bind(){
  if(t.id==='planNote'){q.planNote=t.value;mark();return}
  if(t.id==='splitIntent'){topicState().intent=t.value;return}
  if(t.id==='fairWeight'){
-  const w=Number(t.value);q.fairWeight=w;mark();
-  const rank=tradeoffRank(w),prev=fairLast[q.id]||rank,places=fairPlaces(rank),old=fairPlaces(prev);
-  const moved=rank.filter(s=>places[s.name]!==old[s.name]).map(s=>s.name);
-  const before=tradeoffTop(prev),after=tradeoffTop(rank);
-  $('#fairValue').textContent=w+'%';
-  if($('#fairEff'))$('#fairEff').textContent='效率 '+(100-w)+'%';
-  $('#fairTop').textContent=after;
-  $('#fairRanking').innerHTML=fairRankingHTML(rank,prev);
-  $('#fairSwap').textContent=before!==after?'首选变化：'+before+' → '+after:(moved.length?'名次变化：'+moved.join('、'):'名次未变化');
-  fairLast[q.id]=rank;
-  return;
+  q.fairWeight=Number(t.value);mark();refreshTradeoffUI(q);return;
+ }
+ if(t.dataset.trade){
+  const sites=copy(tradeoffSites(q)),i=+t.dataset.idx;if(!sites[i])return;
+  if(t.dataset.trade==='name')sites[i].name=t.value.trim().slice(0,40)||sites[i].name;
+  else sites[i][t.dataset.trade]=Math.max(0,Math.min(100,Number(t.value)||0));
+  q.tradeoffSites=sites;mark();refreshTradeoffUI(q);return;
  }
  if(t.dataset.outline!=null){
  const a=topicState().preview.items[+t.dataset.outline],part=t.dataset.part;

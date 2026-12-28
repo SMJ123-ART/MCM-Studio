@@ -1,6 +1,9 @@
 import unittest
 import json
 import io
+import os
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 from tribody.connections import Connections, Failure, lookup, AGENT_ROLES
 
@@ -189,3 +192,25 @@ class ConnectionTests(unittest.TestCase):
         with self.assertRaises(Failure):
             self.send("balance", key="sk-****")
         self.assertEqual(get.call_count, 1)
+
+    @patch("tribody.connections.ask", return_value={"suggestion": "ok"})
+    def test_connections_persist_across_restart(self, ask):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "connections" / "room.json"
+            links = Connections(storage=path)
+            body = dict(action="connect", role="hub", provider="deepseek", model="ds",
+                        key="secret-key", base="", version=links.version, scope="role")
+            links.handle("POST", body)
+            self.assertTrue(path.exists())
+            if os.name != "nt":
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            restored = Connections(storage=path)
+            status = restored.status()
+            self.assertTrue(status["roles"]["hub"]["configured"])
+            self.assertEqual(status["roles"]["hub"]["model"], "ds")
+            self.assertNotIn("secret-key", json.dumps(status))
+            restored.coach("hub", "p", "c", {}, status["version"])
+            self.assertEqual(ask.call_args.kwargs["connection"], ("ds", "secret-key", ""))
+            restored.handle("POST", dict(action="clear", role=None, version=restored.version))
+            self.assertFalse(Connections(storage=path).status()["roles"]["hub"]["configured"])
+            self.assertNotIn("secret-key", path.read_text(encoding="utf-8"))

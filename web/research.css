@@ -535,3 +535,23 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 .advisorActions{gap:8px;flex-wrap:wrap}
 .advisorBottom{margin:16px 0 4px;align-items:center;justify-content:space-between}
 @media(max-width:800px){.advisorResult{grid-template-columns:1fr}}
+
+.tradeoffHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tradeoffHead b{font-size:19px}
+.tradeoffHead small{color:#aeb8cf}
+.tradeoffTopLine{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tradeoffTopLine .rf{font-size:17px;color:#e8edf8}
+.tradeEnds{font-size:16px;color:#aeb8cf}
+.tradeRangeRow{display:flex;gap:14px;padding:2px 0}
+.tradeRangeRow span{min-width:112px;color:#aeb8cf}
+.tradeoffDataBox{margin:10px 0;border:1px solid #34415c;border-radius:10px;padding:10px 12px;background:#0a0e16}
+.tradeoffDataBox summary{cursor:pointer;font-weight:600}
+.tradeoffDataRows{margin:8px 0;display:grid;gap:6px}
+.tradeoffDataRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}
+.tradeoffDataRow label{font-size:11px;color:#aeb8cf}
+.tradeoffDataRow input{padding:6px 8px!important;font-size:13px!important;margin:2px 0!important}
+
+.sourceCard{margin:10px 0}
+.sourceCard pre{white-space:pre-wrap}
+.sourceCard .traceInfo{margin:6px 0}
+@media(max-width:640px){.tradeoffDataRow{grid-template-columns:1fr 1fr}.tradeoffDataRow input[data-trade=name]{grid-column:1/-1}}

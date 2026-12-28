@@ -8,6 +8,7 @@ import uuid
 import urllib.request
 import urllib.error
 from hashlib import sha256
+from pathlib import Path
 from .providers import PROVIDERS, Failure, ask, normalize_base, provider_error
 
 ENDPOINTS = {key: value["base"].rstrip("/") + "/models" for key, value in PROVIDERS.items()}
@@ -69,13 +70,34 @@ def lookup(provider, key, balance, base=""):
 
 
 class Connections:
-    def __init__(self, online=False):
+    def __init__(self, online=False, storage=None):
         self.lock = threading.RLock()
         self.roles = {}
         self.verified = None
         self.stats = {r: dict(calls=0, tokens=0, unknown=0) for r in AGENT_ROLES}
         self.version = uuid.uuid4().hex
-        if online:
+        self.storage = Path(storage) if storage else None
+        parsed = False
+        if self.storage:
+            try:
+                data = json.loads(self.storage.read_text(encoding="utf-8"))
+                roles = data.get("roles") if isinstance(data, dict) else None
+                if isinstance(roles, dict):
+                    clean = {}
+                    for role, conf in roles.items():
+                        if role not in AGENT_ROLES or not isinstance(conf, dict):
+                            continue
+                        provider, model, key = conf.get("provider"), conf.get("model"), conf.get("key")
+                        base = conf.get("base", "")
+                        if (provider not in PROVIDERS or not isinstance(model, str) or not model
+                                or not isinstance(key, str) or not key or not isinstance(base, str)):
+                            continue
+                        clean[role] = dict(provider=provider, model=model, key=key, base=base)
+                    self.roles = clean
+                    parsed = True
+            except (OSError, ValueError, TypeError):
+                pass
+        if online and not parsed:
             for provider, cfg in PROVIDERS.items():
                 key = os.getenv(cfg["env"], "").strip()
                 if key:
@@ -83,6 +105,31 @@ class Connections:
                     for role in AGENT_ROLES:
                         self.roles[role] = dict(provider=provider, model=model, key=key, base="")
                     break
+
+    def _save(self):
+        if not self.storage:
+            return
+        with self.lock:
+            try:
+                self.storage.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.storage.with_name(self.storage.name + ".tmp")
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                        json.dump({"roles": self.roles}, handle, ensure_ascii=False)
+                except Exception:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                    raise
+                os.replace(tmp, self.storage)
+                try:
+                    os.chmod(self.storage, 0o600)
+                except OSError:
+                    pass
+            except OSError:
+                pass
 
     def status(self):
         with self.lock:
@@ -144,6 +191,7 @@ class Connections:
                     self.roles.clear()
                 self.verified = None
                 self.version = uuid.uuid4().hex
+                self._save()
                 return self.status()
             if provider not in ENDPOINTS:
                 raise Failure(400, "请选择服务商")
@@ -185,6 +233,7 @@ class Connections:
                         self.roles[target] = dict(provider=provider, model=model, key=key, base=base)
                     self.verified = None
                     self.version = uuid.uuid4().hex
+                    self._save()
                     return self.status()
         if action in ("balance", "models"):
             return lookup(provider, key, action == "balance", base)
@@ -202,6 +251,7 @@ class Connections:
                     self.roles[target] = dict(provider=provider, model=model, key=key, base=base)
                 self.version = uuid.uuid4().hex
                 self.verified = None
+                self._save()
                 return dict(self.status(), test=usage, connected=targets)
             self.verified = signature
             return dict(self.status(), test=usage)
