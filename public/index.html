@@ -4661,8 +4661,8 @@ function stageDraft(){
 function welcome(){
  return `<article class="crew-board startBoard"><div class="rline"><strong>共享黑板</strong>${btn('api',cloud?'AI 已连接':'配置 AI','plain')}</div>
  <h1>选择或导入赛题</h1><p class="hint">直接选题即可开始。也可以导入或粘贴自己的题面。</p><textarea id="intake" rows="4" aria-label="赛题或研究问题" placeholder="粘贴赛题，或描述你要解决的问题、已有数据和限制条件…">${E(intake)}</textarea>
- <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label>${btn('pick','从题库选题','plain')}</div>
- ${btn('tryC','一键体验充电站案例 →','prime')}
+ <div class="rline"><label class="rb">导入题面<input hidden type="file" id="intakeFile" accept=".md,.txt"></label></div>
+ ${btn('pick','从题库选题 →','prime')}
  ${btn('begin',intake.trim()?'建立项目，开始拆题 →':'建立自定义项目','plain')}
  ${btn('projects','打开项目或导入备份','plain')}</article>`
 }
