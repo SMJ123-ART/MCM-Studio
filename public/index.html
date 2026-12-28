@@ -3318,6 +3318,25 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 #modal .advisorQuick{margin-bottom:4px}
 #modal #advisorMsg{margin-top:8px}
 #modal #advisorMsg .rline{margin-top:6px}
+
+/* 审稿官提问：对话 + 可编辑提案 */
+#sheetDialog.wide{width:min(1080px,95vw)}
+.advisorResult{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}
+.advisorDialogue,.advisorProposal{border:1px solid rgba(127,127,127,.22);border-radius:10px;padding:14px;min-width:0}
+.advisorTurn{padding:12px 0;border-top:1px solid rgba(127,127,127,.2)}
+.advisorTurn:first-of-type{border-top:0}
+.advisorTurn small{display:block;margin-bottom:5px;color:inherit;opacity:.75}
+.advisorTurn p{margin:0;line-height:1.75}
+.advisorTurn.reviewer .askAnswerText{margin:0}
+.advisorProposal .rline{margin:8px 0}
+.advisorOriginal summary{cursor:pointer;margin:6px 0;color:inherit;opacity:.9}
+.advisorTake{margin:10px 0;display:flex;gap:7px;align-items:center;font-weight:600}
+.advisorTake input{width:auto!important}
+#advisorDraft{min-height:160px;font-size:14px;line-height:1.7}
+#advisorDraftState{display:block;margin:2px 0 8px;color:#8fe3a8}
+.advisorActions{gap:8px;flex-wrap:wrap}
+.advisorBottom{margin:16px 0 4px;align-items:center;justify-content:space-between}
+@media(max-width:800px){.advisorResult{grid-template-columns:1fr}}
 </style></head>
 <body data-view="model" data-task="hub">
   <a class="skip-link" href="#modelView">跳到建模工作区</a>
@@ -4583,6 +4602,7 @@ const options=(arr,idx)=>arr.map((v,i)=>`<option value="${i}" ${i==idx?'selected
 const field=(k,label,ph='',rows=0,obj=q)=>`<label class="rf">${label}${rows?`<textarea data-field="${k}" rows="${rows}" placeholder="${E(ph)}">${E(obj?.[k])}</textarea>`:`<input data-field="${k}" placeholder="${E(ph)}" value="${E(obj?.[k])}">`}</label>`;
 const meter=n=>`<span class="rmeter"><i style="width:${Number(n)}%"></i></span>`;
 function dialog(title,body){
+ modal.classList?.remove('wide');
  modal.innerHTML=`<div class="rline"><h2>${title}</h2>${btn('close','关闭 ×')}</div>${body}`;
  if(!modal.open)modal.showModal();modal.scrollTop=0
 }
@@ -6331,7 +6351,7 @@ function conclusionCard(l,i){
 function advisorAsksBox(){
  const all=p.advisorAsks||[],rows=all.map((x,i)=>({x,i})).filter(({x})=>x.sec===sec);
  return box('审稿官问答 · 本章',`<div class="rline">${btn('askAdvisor','向审稿官提问 →','prime')}${tip('选中正文里觉得需要改的句子或段落再点，AI 只给修改意见，不会自动改正文。')}</div>`+
-  (rows.length?rows.slice(0,4).map(({x,i})=>`<details class="askRecord"><summary>${time(x.at)} · ${E(x.question.slice(0,48))}</summary><small>片段：${x.excerpt?E(x.excerpt.slice(0,180)):'（整节）'}</small><div class="askAnswerText">${E(x.answer)}</div><div class="rline">${btn('removeAsk','删除这条','plain',i)}</div></details>`).join('')+(rows.length>4?tip('另有 '+(rows.length-4)+' 条较早记录已省略显示。'):''):tip('还没有提问记录。')));
+  (rows.length?rows.slice(0,4).map(({x,i})=>`<details class="askRecord"><summary>${time(x.at)} · ${E(x.question.slice(0,48))}</summary><small>片段：${x.excerpt?E(x.excerpt.slice(0,180)):'（整节）'}</small><div class="askAnswerText">${E(x.answer)}</div><div class="rline">${x.decision?tag(E(x.decision),'good'):''}${btn('removeAsk','删除这条','plain',i)}</div></details>`).join('')+(rows.length>4?tip('另有 '+(rows.length-4)+' 条较早记录已省略显示。'):''):tip('还没有提问记录。')));
 }
 function openAdvisorAsk(){
  const body=$('#paperBody');let selected='';
@@ -6349,47 +6369,79 @@ async function askAdvisorSend(){
  const project=p,a=q,chapter=sec,msg=$('#advisorMsg');
  const excerpt=$('#advisorExcerpt')?.value.trim()||'',question=$('#advisorQuestion')?.value.trim()||'';
  if(!question)return toast('请先写下你想问审稿官的问题');
- const piece=excerpt||(project.paper[chapter]||'').trim();
+ const fullSection=(project.paper[chapter]||'').trim();
+ const piece=excerpt||fullSection;
  if(!piece)return toast('当前章节还没有正文，先写一点或选一段要审的内容');
  const payload={
   role:'审稿官',
-  task:'对用户指定的论文片段给出修改意见',
-  instructions:'你是美赛论文审稿官。只针对用户指定的论文片段回答其问题。必须：1) 指出具体需要改的地方和原因；2) 判断是否影响结论、证据是否充分；3) 给出可直接照着改的句子示例。不要重写整节，不要改事实和数字，不要编造实验、数据或文献；不确定时明确说需要人工核对。',
+  task:'对用户指定的论文片段给出修改意见和可编辑修改稿',
+  instructions:'你是美赛论文审稿官。只针对用户指定的论文片段回答其问题，不要重写整节，也不要反问。必须：1) 指出具体需要改的地方和原因；2) 判断是否影响结论、证据是否充分；3) 给出可直接照着改的建议。draft.body 给出修改稿：excerpt 不为空时只重写该片段，excerpt 为空时重写整节；必须保留原文语言、数字、单位和引用，不改事实，不得编造实验、数据或文献，缺证据处用方括号标明。',
   ask:question,
   paperTitle:project.heading||project.seed.title,
   chapter:[chapters[chapter],chapterCN[chapter]],
-  excerpt:piece.slice(0,1600),
-  fullSection:(project.paper[chapter]||'').slice(0,2400),
+  excerpt:excerpt?excerpt.slice(0,1600):'',
+  fullSection:fullSection.slice(0,3000),
+  target:'excerpt 不为空则只修改 excerpt，否则修改整节 fullSection',
   sectionContext:chapters.map((c,i)=>[c,(project.paper[i]||'').slice(0,180)]).filter(x=>x[1]),
   verified:(project.qs||[]).filter(ready).map(x=>[x.title,(x.interpret||'').slice(0,220)]).slice(0,4),
   experimentLinks:(project.links||[]).filter(l=>l.sec===chapter).map(l=>[types[l.kind],(l.value||'').slice(0,200)]).slice(0,3),
   references:(project.sources||[]).slice(0,2).map(x=>x.text.slice(0,160))
  };
+ if(project.seed.id==='C'){
+  try{
+   const siting=project.qs.find(x=>cTask(x.title)==='siting');
+   if(siting){
+    const rank=tradeoffRank(tradeoffWeight(siting));
+    payload.weightSensitivity={currentWeight:tradeoffWeight(siting),top:rank.slice(0,3).map(x=>[x.name,x.score.toFixed(2)]),ranges:tradeoffTransitions().map(r=>[tradeoffRange(r),r.top]),note:'单站评分示例数据，不含预算约束'};
+   }
+  }catch{}
+ }
  let context=JSON.stringify(payload);
  if(context.length>11500){
   payload.excerpt=payload.excerpt.slice(0,800);
-  payload.fullSection=payload.fullSection.slice(0,1400);
+  payload.fullSection=payload.fullSection.slice(0,1600);
   payload.sectionContext=payload.sectionContext.slice(0,6);
   payload.verified=payload.verified.slice(0,3);
   payload.experimentLinks=payload.experimentLinks.slice(0,2);
   payload.references=payload.references.slice(0,1);
+  if(payload.weightSensitivity)payload.weightSensitivity.ranges=payload.weightSensitivity.ranges.slice(-4);
   context=JSON.stringify(payload);
  }
  if(context.length>11900)return toast('内容较长，请把提问片段缩小一点再发送');
  if(msg)msg.innerHTML=`<div class="rline">${tag('审稿官正在看…')}</div>`;
  setFlight(3,'向审稿官提问');
  try{
-  const res=await askModel({role:'advisor',context},130000);
+  const res=await askModel({role:'advisor',stage:'advisor',context},130000);
   const answer=(res.text||'').trim();
   if(!answer)throw Error('未收到审稿意见，请重试');
-  const item={id:id(),sec:chapter,excerpt:piece.slice(0,1200),question,answer,at:Date.now(),tokens:res.usage?.tokens};
+  const draft=String(res.draft?.body||'').trim();
+  const whole=!excerpt||excerpt===fullSection;
+  const item={id:id(),sec:chapter,excerpt:excerpt?excerpt.slice(0,1200):'',piece:piece.slice(0,1800),originalSection:fullSection,whole,question,answer,draft,at:Date.now(),tokens:res.usage?.tokens};
   (project.advisorAsks??=[]).unshift(item);
   project.advisorAsks.length=Math.min(project.advisorAsks.length,30);
   log(3,'向审稿官提问 · '+question.slice(0,80),{external:true,note:answer,pid:project.key,qid:a?.id,n:a?project.qs.indexOf(a)+1:0,...res.usage});
   mark();
   if(project===p)draw();
   if(project===p&&modal.open&&$('#advisorMsg')){
-   $('#advisorMsg').innerHTML=`<div class="advisorAnswer"><div class="rline"><b>审稿官意见</b>${tag('AI 生成 · 需人工核对','good')}</div><div class="askAnswerText">${E(answer)}</div><div class="rline">${btn('askAdvisor','再问一个','plain')}${btn('close','关闭','prime')}</div></div>`;
+   modal.classList?.add('wide');
+   $('#advisorMsg').innerHTML=`<div class="advisorResult">
+    <div class="advisorDialogue">
+     <div class="rline"><b>${E(chapters[chapter])} · ${E(chapterCN[chapter])}</b>${tag('审稿对话','good')}</div>
+     <div class="advisorTurn author"><small>作者</small><p>${E(question)}</p></div>
+     <div class="advisorTurn reviewer"><small>审稿官 / ${E(activeModel||'AI')}</small><div class="askAnswerText">${E(answer)}</div></div>
+    </div>
+    <div class="advisorProposal">
+     <div class="rline"><b>可编辑提案</b>${tag(draft?'AI 草稿':'可填写修改稿','plain')}</div>
+     <details class="advisorOriginal"><summary>对照原文</summary><div class="askAnswerText">${E(piece)}</div></details>
+     <label class="tick advisorTake"><input type="checkbox" id="advisorTake" checked> 章节正文${whole?'':' · 所选片段'}</label>
+     <textarea id="advisorDraft" rows="8" aria-label="审稿官修改稿" placeholder="审稿后可编辑建议，再决定是否写入。">${E(draft)}</textarea>
+     <small id="advisorDraftState">${draft?'AI 草稿 · 可直接编辑':'可手动填写修改稿'}</small>
+     <div class="rline advisorActions">${btn('advisorAppend','追加到本节','',item.id)}${btn('advisorReplace',whole?'替换本节':'替换所选片段','prime',item.id)}${btn('close','搁置','plain')}</div>
+     ${tip('只有你点「追加/替换」才会写入正文；写入前会自动保存版本。')}
+    </div>
+   </div>`;
+   const draftEl=$('#advisorDraft');
+   if(draftEl)draftEl.oninput=()=>{const st=$('#advisorDraftState');if(st)st.textContent='作者已修改'};
   }else toast('审稿意见已保存到「审稿官问答」');
  }catch(err){
   if(project===p&&modal.open&&$('#advisorMsg'))$('#advisorMsg').innerHTML=`<div class="warning">请求失败 · ${E(err.message)}</div><div class="rline">${btn('askAdvisorSend','重试','prime')}${btn('close','关闭','plain')}</div>`;
@@ -6407,6 +6459,7 @@ function review(){
  ${cloud&&sec<9?'<div class="revisionBar">'+['精简本节','补强论证','英文润色'].map((t,i)=>btn('revise',t,'',i)).join('')+tip('点选修改建议，可直接发送给 AI 或调整要求。')+'</div>':''}
  <textarea id="paperBody"  aria-label="论文正文" data-field="body" rows="11" placeholder="${prompts[sec]}">${E(p.paper[sec])}</textarea>
  ${p.links.map((l,i)=>l.sec!==sec?'':conclusionCard(l,i)).join('')}
+ <div class="rline advisorBottom"><span><small>当前章节 / ${E(chapters[sec])}</small></span>${btn('askAdvisor','与 AI 讨论 · 审稿官','plain')}</div>
  <small id="words">${p.paper[sec].match(/\S+/g)?.length||0} words</small><div class="rline">${sec?btn('sec','← 上一章','plain',sec-1):'<span></span>'}${sec<11?btn('sec','下一章 · '+chapterCN[sec+1]+' →','',sec+1):btn('jump','核对与导出 →','','paperChecks')}</div></section>
  <div>${box('把结论绑定到本章',Object.entries(types).filter(([k])=>k!=='tradeoff').map(([k,t])=>btn('insert',t+' ＋','',k)).join('')+tip('每条结论记录子问题、参数版本、实验记录和图表；参数变化只标记受影响结论，不会改写整篇正文。'))}
  ${advisorAsksBox()}
@@ -6858,6 +6911,25 @@ function act(k,v){
  case 'askAdvisor':return openAdvisorAsk();
  case 'advisorQuick':{const el=$('#advisorQuestion');if(el){el.value=['请重点看：这段结论的证据够不够？缺什么证据？','请重点看：这里的假设或推导逻辑有没有漏洞？','请重点看：这段表达是否清楚、有没有夸大或歧义？','请重点看：这和前面/后面的结果、模型是否一致？'][i];el.focus()}return}
  case 'askAdvisorSend':return askAdvisorSend();
+ case 'advisorAppend':case 'advisorReplace':{
+  const item=(p.advisorAsks||[]).find(x=>x.id===v);
+  if(!item)throw Error('找不到这条审稿记录');
+  if($('#advisorTake')&&!$('#advisorTake').checked)throw Error('请先勾选「章节正文」再写入');
+  const draft=($('#advisorDraft')?.value||'').trim();
+  if(!draft)throw Error('修改稿为空，请补全或先搁置');
+  const chapter=item.sec,cur=p.paper[chapter]||'',whole=!item.excerpt||item.excerpt===(item.originalSection||'').trim();
+  if(k==='advisorReplace'&&!whole&&!cur.includes(item.excerpt))throw Error('正文里的原片段已修改，请手动替换或重新提问');
+  snapshot('采纳审稿官修改稿前 · '+chapterCN[chapter]);
+  let next;
+  if(k==='advisorReplace')next=whole?draft:cur.replace(item.excerpt,draft);
+  else next=[cur,draft].filter(Boolean).join('\n');
+  p.paper[chapter]=next;p.checks=[];
+  item.decision=k==='advisorReplace'?(whole?'已替换本节':'已替换所选片段'):'已追加到本节';
+  item.finalDraft=draft;item.appliedAt=Date.now();
+  log(3,'采纳审稿官修改稿 · '+(k==='advisorReplace'?'替换正文':'追加正文'));
+  mark();modal.close();draw();jumpTo('paperBody');
+  return toast('已写入正文，原稿可从版本与记录恢复');
+ }
  case 'removeAsk':{if(!p.advisorAsks)return;p.advisorAsks.splice(i,1);mark();draw();return toast('已删除这条审稿问答')}
  case 'jump':return jumpTo(v);
  case 'mapColumns':return suggestColumns();

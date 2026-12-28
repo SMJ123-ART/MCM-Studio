@@ -80,7 +80,7 @@ class ResearchTests(unittest.TestCase):
 
     def test_workbench_tasks(self):
         with patch.dict('os.environ',{'DEEPSEEK_API_KEY':'mock'},clear=True),patch('tribody.mcm.ask') as ask:
-            for stage,key in [('coding','code'),('keywords','query'),('review','body'),('method','formula')]:
+            for stage,key in [('coding','code'),('keywords','query'),('review','body'),('advisor','body'),('method','formula')]:
                 ask.return_value=dict(suggestion='ok',draft={key:'output','unknown':'bad'})
                 reply=self.studio.handle('POST','coach',dict(stage=stage,role='coder',context='test'),False)
                 self.assertEqual(reply['draft'],{key:'output'})

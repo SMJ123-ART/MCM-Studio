@@ -350,7 +350,8 @@ class Studio:
                 "topic":dict(title="本问问题",target="可验证的交付标准",depends="依赖和约束"),
                 "method":dict(name="方法名",why="选型依据",assume="假设和依据",vars="符号、单位",formula="纯文本公式",limit="约束与求解",test="基线与验证"),
                 "build":dict(interpret="仅解释有效实验",limitations="局限及下轮实验步骤"),
-                "review":dict(body="仅当前章节英文正文，保留用户有效内容，缺证据用方括号标明")
+                "review":dict(body="仅当前章节英文正文，保留用户有效内容，缺证据用方括号标明"),
+                "advisor":dict(body="针对用户指定片段的修改稿；保留原文语言、数字、单位和引用，只改需要改的地方，缺证据处用方括号标明")
             }
             fields.update(dict.fromkeys(PROMPTS, {}))
             check(stage is None or isinstance(stage,str) and stage in fields,"未知提案阶段")
@@ -380,6 +381,12 @@ class Studio:
                 prompt+="本任务必须输出完整 draft，并在 suggestion 中说明选择和局限。不要声称执行过代码或查阅过全文。"
             if stage=="review":
                 prompt+="只使用上下文真实结果，引用只可使用提供的 DOI，不可仅凭标题虚构文献观点。区分未核验实验和已核验实验。"
+            if stage=="advisor":
+                prompt+=("你现在是论文审稿官，只针对用户指定的论文片段回答其问题，不要重写整节，也不要反问。"
+                         "suggestion 用中文给出：1) 具体需要改的地方和原因；2) 是否影响结论、证据是否充分；3) 可直接照着改的建议。"
+                         "draft.body 给出修改稿：context 中 excerpt 不为空时只重写该片段，excerpt 为空时重写整节；"
+                         "必须保留原文语言、数字、单位和引用，不改事实；不得编造实验、数据或文献，缺证据处用方括号标明。"
+                         "context 可能包含预算覆盖对比和权重敏感性结果，若与用户问题相关，请据此核对结论是否说得太满。")
             result=(links.coach(role, prompt, body["context"], usage, body.get("connectionVersion")) if links else
                     ask(provider,prompt,body["context"],usage=usage))
             check(isinstance(result.get("suggestion"),str),"未取得建议",502)
