@@ -402,7 +402,8 @@ def create_app(root, *, local=False):
         text = text.replace("</body>", scripts+"</body>")
         text = text.replace('<span class="sprint-chip" title="MCM/ICM 四天冲刺"><i></i>MCM/ICM · 4 DAYS</span>',
                             f'<a class="rooms-link" href="{P}/login">登录团队</a>')
-        return text.replace('<div class="task-hub-side">', '<div class="task-hub-side"><small style="color:#d7ff3f">访客体验 · 临时草稿请及时导出</small>')
+        return text.replace(f'<a class="rooms-link" href="{P}/login">登录团队</a>',
+                            f'<span class="guest-note" style="font-size:12px;color:#d7ff3f">访客体验 · 临时草稿请及时导出</span><a class="rooms-link" href="{P}/login">登录团队</a>')
 
     LONG_ROUTES = ("connections","coach","datasets","literature")
 

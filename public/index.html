@@ -6658,7 +6658,7 @@ async function assess(){
  }catch(e){if(modal.open)dialog('未取得建议',tip(E(e.message)))}
 }
 function projectList(){
- dialog('我的项目',tip(book.projects.length?'点项目名继续上次工作，或新建一个项目。':'还没有项目。可从题库新建，或导入之前导出的备份。')+(p?.archived||[]).map((a,i)=>btn('unarchive','恢复归档 · '+E(a.title),'wide',i)).join('')+book.projects.map((a,i)=>btn('open',E(a.seed.title)+'　·　'+a.qs.length+' 问　'+time(a.history[0]?.at||0),'wide',i)).join('')+btn('pick','＋ 新建项目','prime')+btn('backup','导出全部备份')+'<label class="rb">导入备份<input type="file" id="loadBackup" hidden accept=".json"></label>'+tip('新项目与原版工作台分别保存。导入会追加项目副本，不覆盖已有成果。'))
+ dialog('我的项目',tip(book.projects.length?'点项目名继续上次工作，或新建一个项目。':'还没有项目。可从题库新建，或导入之前导出的备份。')+(p?.archived||[]).map((a,i)=>btn('unarchive','恢复归档 · '+E(a.title),'wide',i)).join('')+book.projects.map((a,i)=>btn('open',E(a.seed.title)+'　·　'+a.qs.length+' 问　'+time(a.history[0]?.at||0),'wide',i)).join('')+btn('pick','＋ 新建项目','prime')+btn('backup','导出全部备份')+'<label class="rb">导入备份<input type="file" id="loadBackup" hidden accept=".json"></label>'+tip('新项目保存到当前浏览器或团队工作区。导入会追加项目副本，不覆盖已有成果。'))
 }
 let connectionVersion,activeModel='';
 const vendors={
