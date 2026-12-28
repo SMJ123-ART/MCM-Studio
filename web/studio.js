@@ -3104,7 +3104,7 @@
 
   function bindLibrary() {
     for (const id of ['#kbQuery', '#kbYear', '#kbMode']) $(id).addEventListener('input', renderLibrary);
-    $('#libraryOpen').addEventListener('click', () => openLibrary());
+    $('#libraryOpen')?.addEventListener('click', () => openLibrary());
     $('#libraryTop')?.addEventListener('click', () => openLibrary());
     $('#kbRows').addEventListener('change', e => {
       const cb = e.target.closest('[data-interest-id]');
@@ -3482,7 +3482,7 @@
      INIT
      ================================================================ */
   async function init() {
-    if (window.Research && !new URLSearchParams(location.search).has('classic')) {
+    if (window.Research) {
       bindLibrary();
       $('#teamOpen').addEventListener('click',openTeamDialog);
       $('#teamDialogBody').addEventListener('change',e=>{ if(e.target.matches('[data-team-role]')) changeTeamRole(e.target); });

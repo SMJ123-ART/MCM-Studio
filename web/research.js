@@ -458,7 +458,7 @@ function draw(){
  document.querySelectorAll('[data-view-btn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewBtn===$('#viewSwitch').dataset.active)));
  desk.dataset.page=view;
  const base=document.querySelector('meta[name="mcm-base"]')?.content||'';
- const end=`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${api.hosted&&base?`<a href="${base}/offline/" target="_blank" rel="noopener">离线备份</a>`:''}${btn('backup','导出备份')}<a href="?classic=1#model">原版工作台 ↗</a></div></div>`;
+ const end=`<div class="rline end"><span>MCM Studio　·　${api.hosted&&!team?'临时项目，请及时导出':'研究工作台'}</span><div>${api.hosted&&base?`<a href="${base}/offline/" target="_blank" rel="noopener">离线备份</a>`:''}${btn('backup','导出备份')}</div></div>`;
  if(view==='home'){
   desk.innerHTML=top()+nav()+'<div id="syncAlert">'+syncAlert()+'</div>'+home()+end;
   return;
