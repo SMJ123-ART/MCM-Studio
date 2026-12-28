@@ -2033,6 +2033,74 @@ function conclusionCard(l,i){
  <div class="rline"><div>${btn('traceNumber',affected?'核对来源与当前值':'查看来源与基线','plain',i)}${affected?btn('update','只更新此条','prime',i):''}${affected?btn('keepOld','保留这一版','plain',i):''}</div><div>${btn('detach','转成正文','plain',i)+btn('unlink','移除','plain',i)}</div></div>
  </article>`;
 }
+function advisorAsksBox(){
+ const all=p.advisorAsks||[],rows=all.map((x,i)=>({x,i})).filter(({x})=>x.sec===sec);
+ return box('审稿官问答 · 本章',`<div class="rline">${btn('askAdvisor','向审稿官提问 →','prime')}${tip('选中正文里觉得需要改的句子或段落再点，AI 只给修改意见，不会自动改正文。')}</div>`+
+  (rows.length?rows.slice(0,4).map(({x,i})=>`<details class="askRecord"><summary>${time(x.at)} · ${E(x.question.slice(0,48))}</summary><small>片段：${x.excerpt?E(x.excerpt.slice(0,180)):'（整节）'}</small><div class="askAnswerText">${E(x.answer)}</div><div class="rline">${btn('removeAsk','删除这条','plain',i)}</div></details>`).join('')+(rows.length>4?tip('另有 '+(rows.length-4)+' 条较早记录已省略显示。'):''):tip('还没有提问记录。')));
+}
+function openAdvisorAsk(){
+ const body=$('#paperBody');let selected='';
+ if(body){const start=body.selectionStart??0,end=body.selectionEnd??0;if(end>start)selected=body.value.slice(start,end).trim()}
+ dialog('向审稿官提问 · '+chapterCN[sec],`<div class="bnote">审稿官只针对你指定的论文片段给修改意见，不会自动改写正文。</div>
+ <label class="rf">论文片段<textarea id="advisorExcerpt" rows="4" maxlength="1800" placeholder="在正文里选中一句/一段再点按钮会自动带入；也可以直接粘贴到这里。留空表示问整节。">${E(selected)}</textarea></label>
+ <label class="rf">你想问什么<textarea id="advisorQuestion" rows="3" maxlength="600" placeholder="例如：这段结论证据够不够？有没有说得太满？">${E('这一段有什么需要改的地方？请指出问题并给出具体改法。')}</textarea></label>
+ <div class="rline advisorQuick">${['证据够不够？','假设/逻辑有没有漏洞？','表达是否清楚？','和前面结果一致吗？'].map((t,i)=>btn('advisorQuick',t,'plain',i)).join('')}</div>
+ <div id="advisorMsg" role="status" aria-live="polite">${cloud?`<div class="rline">${btn('askAdvisorSend','发送给审稿官','prime')}${tip('发送会提交当前章节正文、指定片段、问题及已核验的实验摘要给审稿官模型，可能计费。')}</div>`:tip('当前还没有连接 AI；先到右上角完成四个角色连接，再回来提问。')+`<div class="rline">${btn('api','连接 AI','prime')}</div>`}</div>`);
+ if(selected)$('#advisorQuestion')?.focus();else $('#advisorExcerpt')?.focus();
+}
+async function askAdvisorSend(){
+ if(flight)return toast('请等待当前请求结束');
+ if(!cloud)return toast('请先连接 AI（四个角色）再提问');
+ const project=p,a=q,chapter=sec,msg=$('#advisorMsg');
+ const excerpt=$('#advisorExcerpt')?.value.trim()||'',question=$('#advisorQuestion')?.value.trim()||'';
+ if(!question)return toast('请先写下你想问审稿官的问题');
+ const piece=excerpt||(project.paper[chapter]||'').trim();
+ if(!piece)return toast('当前章节还没有正文，先写一点或选一段要审的内容');
+ const payload={
+  role:'审稿官',
+  task:'对用户指定的论文片段给出修改意见',
+  instructions:'你是美赛论文审稿官。只针对用户指定的论文片段回答其问题。必须：1) 指出具体需要改的地方和原因；2) 判断是否影响结论、证据是否充分；3) 给出可直接照着改的句子示例。不要重写整节，不要改事实和数字，不要编造实验、数据或文献；不确定时明确说需要人工核对。',
+  ask:question,
+  paperTitle:project.heading||project.seed.title,
+  chapter:[chapters[chapter],chapterCN[chapter]],
+  excerpt:piece.slice(0,1600),
+  fullSection:(project.paper[chapter]||'').slice(0,2400),
+  sectionContext:chapters.map((c,i)=>[c,(project.paper[i]||'').slice(0,180)]).filter(x=>x[1]),
+  verified:(project.qs||[]).filter(ready).map(x=>[x.title,(x.interpret||'').slice(0,220)]).slice(0,4),
+  experimentLinks:(project.links||[]).filter(l=>l.sec===chapter).map(l=>[types[l.kind],(l.value||'').slice(0,200)]).slice(0,3),
+  references:(project.sources||[]).slice(0,2).map(x=>x.text.slice(0,160))
+ };
+ let context=JSON.stringify(payload);
+ if(context.length>11500){
+  payload.excerpt=payload.excerpt.slice(0,800);
+  payload.fullSection=payload.fullSection.slice(0,1400);
+  payload.sectionContext=payload.sectionContext.slice(0,6);
+  payload.verified=payload.verified.slice(0,3);
+  payload.experimentLinks=payload.experimentLinks.slice(0,2);
+  payload.references=payload.references.slice(0,1);
+  context=JSON.stringify(payload);
+ }
+ if(context.length>11900)return toast('内容较长，请把提问片段缩小一点再发送');
+ if(msg)msg.innerHTML=`<div class="rline">${tag('审稿官正在看…')}</div>`;
+ setFlight(3,'向审稿官提问');
+ try{
+  const res=await askModel({role:'advisor',context},130000);
+  const answer=(res.text||'').trim();
+  if(!answer)throw Error('未收到审稿意见，请重试');
+  const item={id:id(),sec:chapter,excerpt:piece.slice(0,1200),question,answer,at:Date.now(),tokens:res.usage?.tokens};
+  (project.advisorAsks??=[]).unshift(item);
+  project.advisorAsks.length=Math.min(project.advisorAsks.length,30);
+  log(3,'向审稿官提问 · '+question.slice(0,80),{external:true,note:answer,pid:project.key,qid:a?.id,n:a?project.qs.indexOf(a)+1:0,...res.usage});
+  mark();
+  if(project===p)draw();
+  if(project===p&&modal.open&&$('#advisorMsg')){
+   $('#advisorMsg').innerHTML=`<div class="advisorAnswer"><div class="rline"><b>审稿官意见</b>${tag('AI 生成 · 需人工核对','good')}</div><div class="askAnswerText">${E(answer)}</div><div class="rline">${btn('askAdvisor','再问一个','plain')}${btn('close','关闭','prime')}</div></div>`;
+  }else toast('审稿意见已保存到「审稿官问答」');
+ }catch(err){
+  if(project===p&&modal.open&&$('#advisorMsg'))$('#advisorMsg').innerHTML=`<div class="warning">请求失败 · ${E(err.message)}</div><div class="rline">${btn('askAdvisorSend','重试','prime')}${btn('close','关闭','plain')}</div>`;
+  toast(err.message);
+ }finally{setFlight()}
+}
 function review(){
  const outdated=p.links.filter(stale),gaps=issues();
  return paperTools()+`<div class="rline title"><h2>正文编辑</h2><div>${btn('snap','存版本')+btn('previewPaper','预览全文')+btn('html','导出 HTML')+btn('print','打印 / PDF')}</div></div>
@@ -2040,11 +2108,13 @@ function review(){
  ${outdated.length?`<div class="warning rline"><span><b>参数或实验变化影响 ${outdated.length} 条结论</b>：${outdated.map(l=>'Q'+(p.qs.findIndex(x=>x.id===l.qid)+1)+' '+E(types[l.kind]||l.kind)).join('、')}。只标记这些结论，论文正文保持原样。</span>${btn('sec','查看第一条受影响结论','plain',outdated[0].sec)}</div>`:''}
  <div class="paperGrid"><aside class="rbox"><h2>论文目录</h2>${chapters.map((c,i)=>btn('sec',(p.links.some(l=>l.sec===i&&stale(l))?'● ':valid(p.paper[i])||p.links.some(l=>l.sec===i)?'✓ ':'')+chapterCN[i],'wide '+(sec===i?'on ':'')+(p.links.some(l=>l.sec===i&&stale(l))?'warn':''),i)).join('')}</aside>
  <section class="page"><input aria-label="英文论文标题" data-field="heading" value="${E(p.heading)}" placeholder="Paper title"><h2>${chapterCN[sec]} · ${chapters[sec]}</h2>
+ <div class="rline advisorBar">${btn('askAdvisor','向审稿官提问','plain')}${tip('在正文里选中一句或一段再点，审稿官只给修改意见，不会自动改正文。')}</div>
  ${cloud&&sec<9?'<div class="revisionBar">'+['精简本节','补强论证','英文润色'].map((t,i)=>btn('revise',t,'',i)).join('')+tip('点选修改建议，可直接发送给 AI 或调整要求。')+'</div>':''}
  <textarea id="paperBody"  aria-label="论文正文" data-field="body" rows="11" placeholder="${prompts[sec]}">${E(p.paper[sec])}</textarea>
  ${p.links.map((l,i)=>l.sec!==sec?'':conclusionCard(l,i)).join('')}
  <small id="words">${p.paper[sec].match(/\S+/g)?.length||0} words</small><div class="rline">${sec?btn('sec','← 上一章','plain',sec-1):'<span></span>'}${sec<11?btn('sec','下一章 · '+chapterCN[sec+1]+' →','',sec+1):btn('jump','核对与导出 →','','paperChecks')}</div></section>
  <div>${box('把结论绑定到本章',Object.entries(types).filter(([k])=>k!=='tradeoff').map(([k,t])=>btn('insert',t+' ＋','',k)).join('')+tip('每条结论记录子问题、参数版本、实验记录和图表；参数变化只标记受影响结论，不会改写整篇正文。'))}
+ ${advisorAsksBox()}
  <div id="numberAudit">${numberAudit()}</div><div id="paperChecks"></div>${box('提交前核对',`<div id="gaps">${tip(gaps.length?gaps.slice(0,4).join(' · ')+(gaps.length>4?' …':''):'结构完整，仍需人工核对数学与事实。')}</div>
  ${checks.map((c,i)=>`<label class="tick"><input type="checkbox" data-check="${i}" ${p.checks[i]?'checked':''}> ${c}</label>`).join('')}${btn('audit','运行检查')+btn('finish','确认定稿','prime')}`)}</div></div>`
 }
@@ -2490,6 +2560,10 @@ function act(k,v){
  case 'noData':modal.close();go('method');return requestWork('plans','优先纯解析或题面参数，不依赖新数据。条件不足只给条件化结论，不虚构数值。');
  case 'revise':{
  const s=session();s.open=true;s.input=[s.input,['压缩本节，保留关键数字和条件','强化论证，明确证据和适用边界','润色为学术英文，不改事实'][i]+'。请给出可直接替换本节的完整正文。'].filter(Boolean).join(' ');refreshPair();return $('#pairInput').focus()}
+ case 'askAdvisor':return openAdvisorAsk();
+ case 'advisorQuick':{const el=$('#advisorQuestion');if(el){el.value=['请重点看：这段结论的证据够不够？缺什么证据？','请重点看：这里的假设或推导逻辑有没有漏洞？','请重点看：这段表达是否清楚、有没有夸大或歧义？','请重点看：这和前面/后面的结果、模型是否一致？'][i];el.focus()}return}
+ case 'askAdvisorSend':return askAdvisorSend();
+ case 'removeAsk':{if(!p.advisorAsks)return;p.advisorAsks.splice(i,1);mark();draw();return toast('已删除这条审稿问答')}
  case 'jump':return jumpTo(v);
  case 'mapColumns':return suggestColumns();
  case 'applyColumns':{

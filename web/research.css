@@ -503,3 +503,16 @@ body.research{--muted:#c0cadc;--dim:#aab7cc}
 #desk[data-page=review] .page .conclusionCard .rb.prime{background:#c9e36b;color:#1c2410}
 #desk[data-page=review] .page .conclusionCard .rb.warn{background:#ffd98a;color:#4d3204}
 @media(max-width:600px){.bindingMeta{grid-template-columns:1fr}.bindingMeta dt{margin-top:4px}}
+
+/* 论文阁：向审稿官提问 */
+.advisorBar{margin:10px 0 6px;align-items:center}
+.advisorQuick{margin:8px 0;gap:6px;flex-wrap:wrap}
+.advisorQuick .rb{font-size:12px;padding:4px 8px}
+.askRecord{margin:10px 0;font-size:13px;line-height:1.55}
+.askRecord summary{cursor:pointer;font-weight:600;color:inherit}
+.askRecord small{display:block;opacity:.75;margin:5px 0}
+.askAnswerText{white-space:pre-wrap;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.25);border-radius:6px;padding:9px 11px;margin:7px 0;color:inherit;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.advisorAnswer{margin-top:8px}
+#modal .advisorQuick{margin-bottom:4px}
+#modal #advisorMsg{margin-top:8px}
+#modal #advisorMsg .rline{margin-top:6px}
